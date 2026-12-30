@@ -198,11 +198,6 @@ export interface components {
         };
         /** @description The history replayed at an earlier date: which share of the top 12 was watched afterwards (0-1). */
         Backtest: {
-            /**
-             * Format: double
-             * @description Share of the titles watched afterwards that was a candidate at all.
-             */
-            candidates?: number | null;
             date: string;
             /** Format: double */
             hits12: number;
@@ -212,8 +207,6 @@ export interface components {
              * @description The same for a list of popular titles.
              */
             popular12: number;
-            /** Format: int64 */
-            watched: number;
         };
         /** @description One model setting in a run. `null` = not measured. */
         BenchRow: {
@@ -496,25 +489,15 @@ export interface components {
              */
             reasons?: number | null;
         };
-        RecCost: {
-            /** Format: int64 */
-            calls: number;
-            /** Format: double */
-            eur: number;
-            key: string;
-            model: string;
-        };
         Recommendations: {
             backtests: components["schemas"]["Backtest"][];
             /** @description Newest first. */
             benchmarks: components["schemas"]["RecBench"][];
             /**
              * Format: int64
-             * @description Titles people chose themselves, and how many had been on their page by then.
+             * @description Titles people chose themselves in the last 8 weeks, and how many had been a tip by then.
              */
             chosen: number;
-            /** @description Per month and model, oldest first. */
-            costs: components["schemas"]["RecCost"][];
             /**
              * Format: double
              * @description The current month.
@@ -535,7 +518,7 @@ export interface components {
             seen_before: number;
             /**
              * Format: int64
-             * @description Different personal tips since the first week, and those requested or played afterwards.
+             * @description Personal tips since the first week, counted once per person and row, and those chosen afterwards.
              */
             tips: number;
             todo: components["schemas"]["Todo"][];

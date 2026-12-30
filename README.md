@@ -187,7 +187,8 @@ repository. A new file shows up without a restart. *Then and now* uses only the 
 the backtests and the model benchmarks, and no titles. `example/recs/report.json` shows the format. Without the file the
 page says so, and the rest of the dashboard works as before.
 
-A tip counts in the week someone first saw it, and as used when they requested or played it from then on. These items go on
+A tip counts in the week someone first saw it, and as used when they chose it from then on: their request, or else their first
+play. In their own rows (list, Continue watching) a later play counts. These items go on
 the to-do list:
 
 | Item | When |
@@ -195,10 +196,10 @@ the to-do list:
 | The last run failed, or is not from this week | An error in the report, or a run older than 8 days |
 | The numbers are old | The report is older than 2 days |
 | Viewing history is old | A person's last export is older than 90 days |
-| No tip used from a row | A personal row with at least 100 tips and none used |
-| No tap on their page | A person without a tap in 8 weeks |
+| No tip used from a row | A personal row that is still on the page, with at least 100 tips in 8 weeks and none used |
+| No tap on their page | A person who has had a page for 8 weeks and tapped nothing in that time |
 | Few known titles | A person with fewer than 10 |
-| Choices that were never suggested | Under 30% of at least 10 titles people chose had been on their page |
+| Choices that were never suggested | Under 30% of at least 10 titles people chose in 8 weeks had been a tip |
 
 ## Performance
 

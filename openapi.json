@@ -457,19 +457,10 @@
         "required": [
           "date",
           "person",
-          "watched",
           "hits12",
           "popular12"
         ],
         "properties": {
-          "candidates": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Share of the titles watched afterwards that was a candidate at all."
-          },
           "date": {
             "type": "string"
           },
@@ -484,10 +475,6 @@
             "type": "number",
             "format": "double",
             "description": "The same for a list of popular titles."
-          },
-          "watched": {
-            "type": "integer",
-            "format": "int64"
           }
         }
       },
@@ -1158,31 +1145,6 @@
           }
         }
       },
-      "RecCost": {
-        "type": "object",
-        "required": [
-          "key",
-          "model",
-          "eur",
-          "calls"
-        ],
-        "properties": {
-          "calls": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "eur": {
-            "type": "number",
-            "format": "double"
-          },
-          "key": {
-            "type": "string"
-          },
-          "model": {
-            "type": "string"
-          }
-        }
-      },
       "Recommendations": {
         "type": "object",
         "required": [
@@ -1194,7 +1156,6 @@
           "used",
           "chosen",
           "seen_before",
-          "costs",
           "rows",
           "weeks",
           "people",
@@ -1219,14 +1180,7 @@
           "chosen": {
             "type": "integer",
             "format": "int64",
-            "description": "Titles people chose themselves, and how many had been on their page by then."
-          },
-          "costs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecCost"
-            },
-            "description": "Per month and model, oldest first."
+            "description": "Titles people chose themselves in the last 8 weeks, and how many had been a tip by then."
           },
           "eur_month": {
             "type": "number",
@@ -1276,7 +1230,7 @@
           "tips": {
             "type": "integer",
             "format": "int64",
-            "description": "Different personal tips since the first week, and those requested or played afterwards."
+            "description": "Personal tips since the first week, counted once per person and row, and those chosen afterwards."
           },
           "todo": {
             "type": "array",

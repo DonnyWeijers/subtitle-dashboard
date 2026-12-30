@@ -38,7 +38,6 @@ describe("Recommendations", () => {
       used: 1,
       chosen: 0,
       seen_before: 0,
-      costs: [],
       rows: [{ row: "new", label: "New in the library", personal: false, tips: 163, used: 6, used_pct: 3.7 }],
       weeks: [],
       people: [
@@ -56,7 +55,7 @@ describe("Recommendations", () => {
   });
 
   it("puts the backtests of a date in one row", () => {
-    const row = (date: string, person: string, hits12: number) => ({ date, person, hits12, popular12: 0, watched: 9, candidates: null });
+    const row = (date: string, person: string, hits12: number) => ({ date, person, hits12, popular12: 0 });
     expect(backtestData([row("2026-12-20", "a", 0.25), row("2026-12-13", "a", 0.5), row("2026-12-20", "b", 0)])).toEqual({
       people: ["a", "b"],
       data: [

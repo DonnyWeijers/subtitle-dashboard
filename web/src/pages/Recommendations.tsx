@@ -56,7 +56,7 @@ function View({ r }: { r: Recs }) {
         <Kpi
           label="Own choices we had suggested"
           value={share(r.seen_before, r.chosen)}
-          sub={`${number(r.seen_before)} of ${number(r.chosen)} titles people chose`}
+          sub={`${number(r.seen_before)} of ${number(r.chosen)} titles in 8 weeks`}
         />
         <Kpi label="People who tap" value={`${active} of ${r.people.length}`} sub="in the last 8 weeks" />
         <Kpi label="Costs this month" value={euro(r.eur_month)} sub={`${euro(r.eur_total)} in total, tests included`} />
@@ -115,8 +115,8 @@ function Rows({ r }: { r: Recs }) {
         ))}
       </ul>
       <p className="muted small">
-        Used: requested or played after it was shown. What people watch on a streaming service is not in here, so these are
-        lower bounds.
+        Used: chosen after it was shown (a request, or else the first play). In their own list and Continue watching a later
+        play counts. What people watch on a streaming service is not in here, so these are lower bounds.
       </p>
     </>
   );
@@ -151,7 +151,7 @@ function People({ r }: { r: Recs }) {
           <tr>
             <th>Person</th>
             <th className="num">Tips used</th>
-            <th className="num" title="Titles they chose themselves that had been on their page">
+            <th className="num" title="Titles they chose themselves in the last 8 weeks that had been a tip">
               Own choices
             </th>
             <th className="num" title="In the last 8 weeks">
@@ -200,6 +200,7 @@ export function backtestData(rows: Recs["backtests"]) {
 
 function Backtests({ r }: { r: Recs }) {
   const { people, data } = backtestData(r.backtests);
+  const popular = r.backtests.reduce((sum, x) => sum + x.popular12, 0) / r.backtests.length;
   return (
     <>
       <div className="chart">
@@ -217,15 +218,16 @@ function Backtests({ r }: { r: Recs }) {
         </ResponsiveContainer>
       </div>
       <p className="muted small">
-        Share of the top 12 that people watched afterwards, with their history replayed at an earlier date. It only counts
-        titles from their exports, so it moves with a new export or a change in the score.
+        Share of the top 12 that people watched afterwards, with their history replayed at an earlier date. A list of popular
+        titles gets {percent(100 * popular)} on average. It only counts titles from their exports, so it moves with a new export or a change in the score.
       </p>
     </>
   );
 }
 
 function Models({ r }: { r: Recs }) {
-  const run = r.benchmarks[0];
+  // The newest run that tested naming titles: one with only reasons says too little.
+  const run = r.benchmarks.find((b) => b.rows.some((m) => m.hidden != null)) ?? r.benchmarks[0];
   return (
     <>
       <p>
@@ -243,9 +245,9 @@ function Models({ r }: { r: Recs }) {
                 <tr>
                   <th>Model</th>
                   <th className="num" title="Watched titles we hid from the model and that it named">
-                    Hidden titles found
+                    Found
                   </th>
-                  <th className="num" title="Titles people requested or played later">
+                  <th className="num hide-sm" title="Titles people requested or played later">
                     Later choices
                   </th>
                   <th className="num hide-sm" title="Watched after an earlier date">
@@ -269,11 +271,11 @@ function Models({ r }: { r: Recs }) {
                       {model(m.model)} {m.jobs.map((job) => <Badge key={job}>{JOBS[job] ?? job}</Badge>)}
                     </td>
                     <td className="num">{number(m.hidden)}</td>
-                    <td className="num">{number(m.real)}</td>
+                    <td className="num hide-sm">{number(m.real)}</td>
                     <td className="num hide-sm">{number(m.later)}</td>
                     <td className="num hide-sm">{number(m.pick)}</td>
                     <td className={`num tone-text-${scoreTone(m.reasons) ?? "none"}`}>{number(m.reasons, 1)}</td>
-                    <td className="num">{euro(m.eur_titles ?? m.eur_reasons)}</td>
+                    <td className="num">{euro(m.eur_titles)}</td>
                   </tr>
                 ))}
               </tbody>

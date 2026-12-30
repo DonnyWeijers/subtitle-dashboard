@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -19,6 +20,8 @@ const FEW_TITLES: i64 = 10;
 /// A row without a used tip says something from this many tips.
 const MANY_TIPS: i64 = 100;
 const MIN_CHOSEN: i64 = 10;
+/// The window of the to-do list; the recommender uses the same one for taps and own choices.
+const RECENT_DAYS: i64 = 56;
 const LOW_REACH_PCT: f64 = 30.0;
 
 // ---------- the file ----------
@@ -80,9 +83,7 @@ struct WeekIn {
 #[derive(Deserialize)]
 struct CostIn {
     month: String,
-    model: String,
     usd: f64,
-    calls: i64,
 }
 
 #[derive(Deserialize)]
@@ -112,14 +113,12 @@ pub struct Recommendations {
     /// The current month.
     eur_month: f64,
     eur_total: f64,
-    /// Different personal tips since the first week, and those requested or played afterwards.
+    /// Personal tips since the first week, counted once per person and row, and those chosen afterwards.
     tips: i64,
     used: i64,
-    /// Titles people chose themselves, and how many had been on their page by then.
+    /// Titles people chose themselves in the last 8 weeks, and how many had been a tip by then.
     chosen: i64,
     seen_before: i64,
-    /// Per month and model, oldest first.
-    costs: Vec<RecCost>,
     /// Most used first.
     rows: Vec<RowUse>,
     weeks: Vec<Week>,
@@ -128,14 +127,6 @@ pub struct Recommendations {
     /// Newest first.
     benchmarks: Vec<RecBench>,
     pub todo: Vec<Todo>,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct RecCost {
-    key: String,
-    model: String,
-    eur: f64,
-    calls: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -179,12 +170,9 @@ pub struct Person {
 pub struct Backtest {
     date: String,
     person: String,
-    watched: i64,
     hits12: f64,
     /// The same for a list of popular titles.
     popular12: f64,
-    /// Share of the titles watched afterwards that was a candidate at all.
-    candidates: Option<f64>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -217,13 +205,12 @@ pub struct RecBenchRow {
 /// `Ok(None)` without a report: the recommender isn't used here.
 pub fn load(dir: &Path, eur_per_usd: f64, today: &str) -> Result<Option<Recommendations>, String> {
     let path = dir.join("report.json");
-    if !path.exists() {
-        return Ok(None);
-    }
-    let report: Report = fs::read(&path)
-        .map_err(|e| e.to_string())
-        .and_then(|bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()))
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let failed = |e: String| format!("{}: {e}", path.display());
+    let bytes = match fs::read(&path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        read => read.map_err(|e| failed(e.to_string()))?,
+    };
+    let report: Report = serde_json::from_slice(&bytes).map_err(|e| failed(e.to_string()))?;
     Ok(Some(build(report, eur_per_usd, today)))
 }
 
@@ -276,34 +263,29 @@ fn build(report: Report, rate: f64, today: &str) -> Recommendations {
         })
         .collect();
 
-    let costs: Vec<RecCost> = report
-        .costs
-        .iter()
-        .map(|c| RecCost { key: c.month.clone(), model: c.model.clone(), eur: c.usd * rate, calls: c.calls })
-        .collect();
+    let eur =
+        |month: &str| rate * report.costs.iter().filter(|c| c.month.starts_with(month)).map(|c| c.usd).sum::<f64>();
+    let todo = todo(&report, &people, today);
     let mut benchmarks: Vec<RecBench> = report.benchmarks.iter().map(|b| bench(b, rate, &report.models)).collect();
     benchmarks.sort_by(|a, b| b.date.cmp(&a.date));
 
-    let mut all = Recommendations {
-        eur_month: costs.iter().filter(|c| today.starts_with(&c.key)).map(|c| c.eur).sum(),
-        eur_total: costs.iter().map(|c| c.eur).sum(),
+    Recommendations {
+        eur_month: eur(today.get(..7).unwrap_or(today)),
+        eur_total: eur(""),
         tips: mine().map(|w| w.first).sum(),
         used: mine().map(|w| w.used).sum(),
         chosen: people.iter().map(|p| p.chosen).sum(),
         seen_before: people.iter().map(|p| p.seen_before).sum(),
         weeks: weeks.into_values().collect(),
-        todo: Vec::new(),
+        todo,
         generated: report.generated,
         last_run: report.last_run,
         models: report.models,
         backtests: report.backtests,
-        costs,
         rows,
         people,
         benchmarks,
-    };
-    all.todo = todo(&all, &report.errors, today);
-    all
+    }
 }
 
 fn bench(b: &BenchIn, rate: f64, models: &BTreeMap<String, String>) -> RecBench {
@@ -331,7 +313,7 @@ fn bench(b: &BenchIn, rate: f64, models: &BTreeMap<String, String>) -> RecBench 
     RecBench { date: b.date.clone(), eur: b.usd * rate, rows }
 }
 
-fn todo(r: &Recommendations, errors: &[String], today: &str) -> Vec<Todo> {
+fn todo(r: &Report, people: &[Person], today: &str) -> Vec<Todo> {
     let mut list = Vec::new();
     let mut add = |level, title: String, detail: &str| {
         list.push(Todo { level, title, detail: detail.into(), link: Some("/recommendations".into()) });
@@ -339,7 +321,10 @@ fn todo(r: &Recommendations, errors: &[String], today: &str) -> Vec<Todo> {
     let age = |date: &str| Some(day_number(today)? - day_number(date)?);
     let names = |people: Vec<&Person>| people.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
 
-    for e in errors {
+    let recent = |date: &str| age(date).is_some_and(|days| days <= RECENT_DAYS);
+    let newest = r.weeks.iter().map(|w| w.week.as_str()).max().unwrap_or_default();
+
+    for e in &r.errors {
         add(Level::Bad, format!("The last run of the recommendations failed for {e}"), "See the recommender's log.");
     }
     if r.last_run.as_deref().and_then(age).is_none_or(|days| days > RUN_DAYS) {
@@ -357,7 +342,7 @@ fn todo(r: &Recommendations, errors: &[String], today: &str) -> Vec<Todo> {
         );
     }
     let old: Vec<_> =
-        r.people.iter().filter(|p| p.last_export.as_deref().and_then(age).is_some_and(|d| d > EXPORT_DAYS)).collect();
+        people.iter().filter(|p| p.last_export.as_deref().and_then(age).is_some_and(|d| d > EXPORT_DAYS)).collect();
     if !old.is_empty() {
         add(
             Level::Warn,
@@ -366,26 +351,43 @@ fn todo(r: &Recommendations, errors: &[String], today: &str) -> Vec<Todo> {
              their use of it can't be measured.",
         );
     }
-    let dead: Vec<_> = r.rows.iter().filter(|x| x.personal && x.used == 0 && x.tips >= MANY_TIPS).collect();
+    // Rows that are still on the page, and the tips of the last 8 weeks: a changed or dropped row leaves the list.
+    let dead: Vec<(&str, i64)> = r
+        .rows
+        .iter()
+        .filter(|x| x.personal && r.weeks.iter().any(|w| w.row == x.row && w.week == newest))
+        .filter_map(|x| {
+            let tips = || r.weeks.iter().filter(|w| w.row == x.row && recent(&w.week));
+            let (shown, used) = (tips().map(|w| w.first).sum(), tips().map(|w| w.used).sum::<i64>());
+            (used == 0 && shown >= MANY_TIPS).then_some((x.label.as_str(), shown))
+        })
+        .collect();
     if !dead.is_empty() {
         add(
             Level::Info,
             format!(
-                "No tip used from: {}",
-                dead.iter().map(|x| format!("{} ({})", x.label, x.tips)).collect::<Vec<_>>().join(", ")
+                "No tip used in 8 weeks from: {}",
+                dead.iter().map(|(label, tips)| format!("{label} ({tips})")).collect::<Vec<_>>().join(", ")
             ),
             "Change these rows or drop them, so the rows that do work get their place.",
         );
     }
-    let quiet: Vec<_> = r.people.iter().filter(|p| p.taps == 0).collect();
+    // Only who has had a page for 8 weeks, and still has one.
+    let quiet: Vec<_> = people
+        .iter()
+        .filter(|p| {
+            let weeks = || r.weeks.iter().filter(|w| w.person == p.name).map(|w| w.week.as_str());
+            p.taps == 0 && weeks().any(|w| w == newest) && weeks().min().is_some_and(|first| !recent(first))
+        })
+        .collect();
     if !quiet.is_empty() {
         add(
             Level::Info,
             format!("No tap on their page in 8 weeks: {}", names(quiet)),
-            "Ask whether they know the page. Someone who doesn't open it can't use a tip.",
+            "They may not know the page. Ask them, or send them the link.",
         );
     }
-    let unknown: Vec<_> = r.people.iter().filter(|p| p.known_titles.is_some_and(|n| n < FEW_TITLES)).collect();
+    let unknown: Vec<_> = people.iter().filter(|p| p.known_titles.is_some_and(|n| n < FEW_TITLES)).collect();
     if !unknown.is_empty() {
         add(
             Level::Info,
@@ -393,10 +395,11 @@ fn todo(r: &Recommendations, errors: &[String], today: &str) -> Vec<Todo> {
             "Their page is mostly general suggestions. An export of a streaming service makes it personal.",
         );
     }
-    if r.chosen >= MIN_CHOSEN && pct(r.seen_before, r.chosen).is_some_and(|p| p < LOW_REACH_PCT) {
+    let (chosen, seen) = (people.iter().map(|p| p.chosen).sum(), people.iter().map(|p| p.seen_before).sum::<i64>());
+    if chosen >= MIN_CHOSEN && pct(seen, chosen).is_some_and(|p| p < LOW_REACH_PCT) {
         add(
             Level::Info,
-            format!("Only {} of the {} titles people chose had been on their page", r.seen_before, r.chosen),
+            format!("Only {seen} of the {chosen} titles people chose in 8 weeks had been a tip"),
             "The suggestions miss what they want. Compare the models that name titles, or add a source.",
         );
     }
@@ -450,16 +453,19 @@ mod tests {
                 RowName { row: "top".into(), label: "Top 10".into(), personal: false },
             ],
             people: vec![person("ann"), person("bob")],
-            weeks: ["series", "top"]
-                .map(|row| WeekIn {
-                    person: "ann".into(),
-                    week: "2026-12-27".into(),
-                    row: row.into(),
-                    shown: 130,
-                    first: 120,
-                    used: 1,
+            weeks: [("ann", "series"), ("ann", "top"), ("bob", "series"), ("bob", "top")]
+                .iter()
+                .flat_map(|(person, row)| {
+                    ["2026-10-11", "2026-12-27"].map(|week| WeekIn {
+                        person: (*person).into(),
+                        week: week.into(),
+                        row: (*row).into(),
+                        shown: 130,
+                        first: 120,
+                        used: 1,
+                    })
                 })
-                .into(),
+                .collect(),
             costs: vec![],
             backtests: vec![],
             benchmarks: vec![],
@@ -471,7 +477,22 @@ mod tests {
     #[test]
     fn nothing_to_do() {
         assert!(report(|_| ()).is_empty());
-        assert!(report(|r| r.weeks[1].used = 0).is_empty()); // not a personal row
+        let unused = |r: &mut Report, row: &str| r.weeks.iter_mut().filter(|w| w.row == row).for_each(|w| w.used = 0);
+        assert!(report(|r| unused(r, "top")).is_empty()); // not a personal row
+        assert!(
+            report(|r| {
+                unused(r, "series");
+                r.weeks.retain(|w| w.row != "series" || w.week != "2026-12-27");
+            })
+            .is_empty()
+        ); // the row was dropped
+        assert!(
+            report(|r| {
+                r.people[1].taps = 0;
+                r.weeks.retain(|w| w.person != "bob" || w.week == "2026-12-27");
+            })
+            .is_empty()
+        ); // a new page
     }
 
     #[test]
@@ -489,23 +510,23 @@ mod tests {
     #[test]
     fn people_and_rows() {
         let list = report(|r| {
-            r.errors = vec!["bob: no user".into()];
+            r.errors = vec!["bob".into()];
             r.people[0].last_export = Some("2026-09-01".into());
             r.people[1].last_export = None; // never had one: nothing to renew
             r.people[1].known_titles = Some(4);
             r.people[1].taps = 0;
             r.people[1].chosen.seen_before = 0;
-            r.weeks[0].used = 0;
+            r.weeks.iter_mut().for_each(|w| w.used = 0);
         });
         assert_eq!(
             list,
             [
-                "Bad: The last run of the recommendations failed for bob: no user",
+                "Bad: The last run of the recommendations failed for bob",
                 "Warn: Viewing history older than 90 days: ann",
-                "Info: No tip used from: Series (120)",
+                "Info: No tip used in 8 weeks from: Series (240)",
                 "Info: No tap on their page in 8 weeks: bob",
                 "Info: Fewer than 10 known titles: bob",
-                "Info: Only 3 of the 12 titles people chose had been on their page",
+                "Info: Only 3 of the 12 titles people chose in 8 weeks had been a tip",
             ]
         );
     }
