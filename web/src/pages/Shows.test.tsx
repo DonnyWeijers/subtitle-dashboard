@@ -16,7 +16,7 @@ const rows: ShowRow[] = [
     avg_score: 71,
     judged: 2,
     weak: 1,
-    fallbacks: 2,
+    first_failed: 2,
     last_at: "2026-10-05T08:30:00",
   },
 ];
@@ -44,6 +44,7 @@ describe("Shows", () => {
     const link = await screen.findByRole("link", { name: "Harbour Watch" });
     expect(link.getAttribute("href")).toBe("/translations?show=Harbour%20Watch");
     expect(screen.getByText(/0,17/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^2.*67%/ }).getAttribute("href")).toContain("failed=true");
   });
 
   it("shows the API's error", async () => {

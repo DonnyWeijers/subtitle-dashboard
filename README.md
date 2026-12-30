@@ -1,7 +1,15 @@
 # subtitle-dashboard
 
-A dashboard for the costs and quality of my [subtitle translation service](https://github.com/DonnyWeijers/llm-subtitle-translation)
+A dashboard for the costs, the quality and the choice of models of my [subtitle translation service](https://github.com/DonnyWeijers/llm-subtitle-translation)
 (subtrans), which translates missing Dutch subtitles with LLMs on my homelab.
+
+| Page | Answers |
+|---|---|
+| Overview | Does anything need me, and is the month within budget? A to-do list with links, the budget and the model new files start with, costs per model |
+| Translations | What is wrong with this file? Search and filters, the judge's notes per line, the checks before and after the repair |
+| Quality | How often does a translation fail, on which check, how was it repaired, and which model does best on real files? |
+| Shows | Which show costs the most, scores lowest or fails most? |
+| Benchmarks | Are the models in use still the right ones for the money? Every run of the benchmark side by side |
 
 - **Rust** API (axum + SQLite) that reads subtrans' own log files
 - **React + TypeScript** frontend, with types generated from the API's OpenAPI spec
@@ -11,8 +19,8 @@ All amounts are in euros.
 
 ## Getting started
 
-The repo includes a fake subtrans data folder in `example/` (made-up shows, ~90 translations over 75 days), so you
-can try the dashboard without subtrans. To run it on your own subtrans data, see
+The repo includes a fake subtrans data folder in `example/` (made-up shows, ~90 translations over 75 days) and the real
+benchmark results, so you can try the dashboard without subtrans. To run it on your own subtrans data, see
 [Run it next to subtrans](#run-it-next-to-subtrans-homelab).
 
 ### Option 1: Docker
@@ -36,7 +44,7 @@ Needs [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) 24.
 git clone https://github.com/DonnyWeijers/subtitle-dashboard.git
 cd subtitle-dashboard
 cd web && npm ci && npm run build && cd ..   # build the frontend into web/dist
-DATA_DIR=example cargo run --release         # API and frontend on http://localhost:8080
+DATA_DIR=example BENCH_DIR=example/bench MAX_EUR=5 cargo run --release         # API and frontend on http://localhost:8080
 ```
 
 ### Option 3: development, with hot reload
@@ -44,7 +52,7 @@ DATA_DIR=example cargo run --release         # API and frontend on http://localh
 Two terminals:
 
 ```sh
-DATA_DIR=example cargo run           # 1: API on http://localhost:8080
+DATA_DIR=example BENCH_DIR=example/bench MAX_EUR=5 cargo run           # 1: API on http://localhost:8080
 cd web && npm ci && npm run dev      # 2: frontend on http://localhost:5173, /api proxied to :8080
 ```
 
@@ -57,22 +65,24 @@ packages) writes it again with dates up to today; the numbers stay the same (fix
 
 ## Screenshots
 
-![Overview: costs this month, translations, quality score, step 2 share and weak translations; costs per day per model; score distribution; latest translations](docs/screenshots/overview.png)
+![Overview: a to-do list, the month's budget, five figures, costs per model, quality scores and the latest translations](docs/screenshots/overview.png)
+
+![Benchmarks: score against price, the two runs side by side and the ranking](docs/screenshots/benchmarks.png)
 
 <details>
-<summary>More screenshots: translations, detail, checks, phone</summary>
+<summary>More screenshots: quality, translations, detail, phone</summary>
 
-**Translations**: search, filter on show, step or weak, sort on any column
+**Quality**: which check fails, how it was repaired, what the judge found, and every model on real files
+
+![Quality page](docs/screenshots/quality.png)
+
+**Translations**: search, filter on show, starting step, failed at first or weak, sort on any column
 
 ![Translations table](docs/screenshots/translations.png)
 
 **Detail**: the judge's notes per line, the free checks and the repair passes
 
 ![Detail of one translation](docs/screenshots/detail.png)
-
-**Checks**: how often step 1 fails a free check, which one, and how it was repaired
-
-![Checks page](docs/screenshots/checks.png)
 
 **On a phone**
 
@@ -102,23 +112,14 @@ The screenshots use the example data in `example/` (made-up shows).
 
 MIT licence, see [LICENSE](LICENSE).
 
-## What it shows
-
-| Page | |
-|---|---|
-| Overview | Costs this month, translations, average quality score, how often step 2 was needed, weak translations; costs per day per model; score distribution |
-| Translations | Every translation, with search, filters (show, step, weak) and sorting; links to the detail page |
-| Detail | Score and the AI judge's notes per line, the free checks before and after the repair, the repair passes, cost and time |
-| Checks | How often step 1 fails a free check, which check, how the failures were repaired, per week |
-| Shows | Translations, quality, step 2 and spend per show |
-
 ## How it works
 
 ```
 subtrans' data folder (read-only)      subtitle-dashboard                         browser
   costs.jsonl  one line per API call ─┐
                                       ├─▶ ingest every 15 s ─▶ SQLite (memory) ─▶ /api/* ─▶ React
-  state.json   one entry per subtitle ┘
+  state.json   one entry per subtitle ┤
+  settings.json  models and budget   ─┘
 ```
 
 - subtrans is never written to; the folder is mounted read-only.
@@ -127,27 +128,56 @@ subtrans' data folder (read-only)      subtitle-dashboard                       
   replaced and is read again from the start.
 - `state.json` is re-read when its modification time or size changes. A file caught mid-write doesn't parse;
   the old data stays until the next poll.
+- `settings.json` (from subtrans, written when it starts) names the models in use and the budget for the better one.
+  Without it, the model of a step is the last one seen there and the budget is unknown.
 - SQLite runs in memory: it is a cache that is rebuilt from the files on every start, so there is nothing to back up.
 - subtrans logs OpenRouter's exact cost in dollars; it is converted at `EUR_PER_USD` (the same rate subtrans uses).
 - Test runs are counted in the costs but left out of everything about translations, like subtrans' own stats.
 
+### The to-do list
+
+`GET /api/status` lists what needs a person, most urgent first. Files count for 30 days, so an item goes away by itself.
+
+| Item | When |
+|---|---|
+| Files still failing a check | Every repair failed |
+| A show that keeps failing | Half or more of at least 4 files failed at first: usually its English subtitles |
+| Many files failing | More than 25% of at least 8 files failed at first: a model probably changed |
+| Files with a low score | Below subtrans' `THRESHOLD` |
+| Over the limit | The month's costs, or what they are heading for, reach `MAX_EUR` |
+| A model in use stops | The last benchmark found an end date for it |
+| Benchmark due | The last run is 3 months old |
+| Cheaper models without a score | The last run never had a judge look at them |
+| Budget for step 2 used up | New files start with the cheap model until next month |
+
+The expected costs follow subtrans' own rule: at the pace of the last 30 days, each file costs what step 2 costs until
+the month reaches `BEST_FIRST_EUR`, and what step 1 costs after that. A model without files yet gets its price from the
+benchmark.
+
 ### The repair route
 
-subtrans runs four free checks on every translation (missing lines, English left in, odd line lengths, lines shifted
-onto their neighbours). When step 1 fails one, it repairs the file: first only the failing 100-line batches with
-step 1's model, then those batches with step 2's model, and only if the file still fails, the whole file with step 2.
-The dashboard classifies every repair:
+subtrans starts a file at step 2 (the better model) while the month's budget lasts, and otherwise at step 1 (the cheap
+one). Four free checks run on every translation: missing lines, English left in, odd line lengths, lines shifted onto
+their neighbours. When a file fails one, the step that started redoes the failing 100-line batches, then the other step
+does, and if it still fails, the other step redoes the whole file.
 
 | `repair` | |
 |---|---|
-| `step1-batches` | Redoing the failing batches with step 1's model was enough |
-| `step2-batches` | The failing batches needed step 2's model |
-| `step2-file` | The whole file was redone with step 2's model |
+| `step1-batches` | Step 1's model redid the failing batches |
+| `step2-batches` | Step 2's model redid the failing batches |
+| `whole-file` | The step that didn't start redid the whole file |
 | `unfixed` | Still failing a check after every pass: a weak translation |
+
+### Benchmarks
+
+`BENCH_DIR` holds one JSON file per run, from
+[`bench/results/`](https://github.com/DonnyWeijers/llm-subtitle-translation/tree/main/bench/results) in the service's
+repository. A new file shows up without a restart. *Then and now* uses only the passages and judges that every run shares.
+"Step 1 now" and "step 2 now" come from subtrans' `settings.json`, so they follow a change of model.
 
 ## Performance
 
-Measured on the homelab (Intel i5-13500), release build, against subtrans' real data (150 translations, 1,970 calls)
+Measured with v0.1.4 on the homelab (Intel i5-13500), release build, against subtrans' real data (150 translations, 1,970 calls)
 and a 30× larger copy of the example data (4,600 translations, 43,450 calls):
 
 | | Real data | 30× larger |
@@ -174,11 +204,14 @@ refetch every 60 s, and when the browser tab gets focus again.
 
 | Endpoint | |
 |---|---|
+| `GET /api/status` | The month's budget, the model a new file starts with, and the to-do list |
 | `GET /api/summary?month=YYYY-MM` | Totals for a month (default: this month) and the score distribution |
 | `GET /api/costs?group=day\|month\|model\|show&from=&to=` | Costs; `day` and `month` are split per model |
-| `GET /api/translations?show=&weak=&step=&q=&sort=at\|score\|eur\|show&order=&page=&per_page=` | Paged list |
+| `GET /api/translations?show=&weak=&failed=&start=&q=&sort=at\|score\|eur\|show&order=&page=&per_page=` | Paged list |
 | `GET /api/translations/{id}` | One translation; the id is a stable hash of the subtitle's path |
-| `GET /api/checks?days=30` | Free checks on step 1 and the repairs |
+| `GET /api/checks?days=30` | The free checks, the repairs and what the judge found |
+| `GET /api/models?days=30` | Every model on real files: score, failures, price, speed |
+| `GET /api/benchmarks` | Every benchmark run, newest first |
 | `GET /api/shows` | Per show |
 | `GET /api/health` | Rows read, lines skipped, last read, last error |
 
@@ -187,6 +220,8 @@ refetch every 60 s, and when the browser tab gets focus again.
 | Variable | Default | |
 |---|---|---|
 | `DATA_DIR` | `/data` | subtrans' data folder |
+| `BENCH_DIR` | `/bench` | The benchmark's results; without it the Benchmarks page is empty |
+| `MAX_EUR` | | The most a month may cost, for the budget bar and the to-do list |
 | `EUR_PER_USD` | `0.86` | Same rate as subtrans |
 | `PORT` | `8080` | |
 | `POLL_SECONDS` | `15` | |
@@ -200,7 +235,8 @@ refetch every 60 s, and when the browser tab gets focus again.
 
 ```sh
 cp .env.example .env
-# SUBTRANS_DATA=<subtrans' data folder, with costs.jsonl and state.json>
+# SUBTRANS_DATA=<subtrans' data folder, with costs.jsonl, state.json and settings.json>
+# BENCH_RESULTS=<bench/results in a clone of llm-subtitle-translation>
 # RUN_AS=<uid:gid that can read those files, e.g. the user subtrans runs as>
 # BIND=<the host address your reverse proxy connects to>, PORT=<a free port>
 # TAG=<version>, e.g. 0.1.0
@@ -217,7 +253,7 @@ docker compose up -d --build
 
 ## Development
 
-- `cargo test`: unit tests (title parsing, repair route) and API tests against `fixtures/` (a small fake dataset
+- `cargo test`: unit tests (title parsing, repair route, to-do list, budget) and API tests against `fixtures/` (a small fake dataset
   with exact expected numbers), including half-written and replaced files
 - `cd web && npm test && npm run lint && npm run typecheck`
 - `scripts/gen-api.sh`: after an API change, regenerates `openapi.json` and `web/src/api/schema.d.ts`; CI fails when

@@ -1,0 +1,36 @@
+{
+ "run": "2026-07",
+ "usd": 1.0,
+ "judges": [
+  "a/judge"
+ ],
+ "warnings": [],
+ "models": [
+  {
+   "model": "openai/gpt-6-luna@low",
+   "judges": 79.0,
+   "judges_round1": 79.0,
+   "first_look": null,
+   "eur_per_episode": 0.008,
+   "judged_passages": 8,
+   "passages": 8,
+   "failed": 0,
+   "against": {},
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "google/gemini-3.7-flash",
+   "judges": 80.0,
+   "judges_round1": 80.0,
+   "first_look": null,
+   "eur_per_episode": 0.11,
+   "judged_passages": 8,
+   "passages": 8,
+   "failed": 0,
+   "against": {},
+   "shifted": 0,
+   "in_use": false
+  }
+ ]
+}

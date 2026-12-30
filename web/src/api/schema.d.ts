@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every run, newest first. */
+        get: operations["benchmarks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checks": {
         parameters: {
             query?: never;
@@ -52,6 +69,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the models do on real files, by the one that made the first translation. */
+        get: operations["models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shows": {
         parameters: {
             query?: never;
@@ -60,6 +94,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["shows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -129,6 +179,69 @@ export interface components {
             /** Format: int64 */
             step?: number | null;
         };
+        /** @description One model setting in a run. `null` = not measured. */
+        BenchRow: {
+            /**
+             * @description Difference with the model that was step 1 or 2 at the time, on the same passages; left out
+             *     without passages in common.
+             */
+            against: {
+                [key: string]: components["schemas"]["Difference"];
+            };
+            /** Format: double */
+            eur_per_episode?: number | null;
+            /**
+             * Format: int64
+             * @description Passages that failed a free check.
+             */
+            failed?: number | null;
+            /**
+             * Format: double
+             * @description One judge on three passages, for models that went no further.
+             */
+            first_look?: number | null;
+            /** Format: int64 */
+            judged_passages: number;
+            /**
+             * Format: double
+             * @description The judges' average, 0-100.
+             */
+            judges?: number | null;
+            /** @description `model@effort`, with `+name` for another prompt; `human` is the human subtitle. */
+            model: string;
+            /** Format: int64 */
+            passages?: number | null;
+            /**
+             * Format: double
+             * @description The average on the passages and with the judges every run shares: the figure to compare runs with.
+             */
+            same_method?: number | null;
+            /** Format: double */
+            sec_per_100_lines?: number | null;
+            /**
+             * Format: int64
+             * @description The step this setting has in subtrans today, not at the time of the run.
+             */
+            step_now?: number | null;
+        };
+        /** @description One run of the benchmark. */
+        BenchRun: {
+            /**
+             * Format: double
+             * @description What the run cost.
+             */
+            eur: number;
+            /** @description Step -> the setting it had at the time. */
+            in_use: {
+                [key: string]: string;
+            };
+            judges: string[];
+            /** @description Best score first; models without a score last. */
+            rows: components["schemas"]["BenchRow"][];
+            /** @description YYYY-MM */
+            run: string;
+            warnings: string[];
+        };
         CheckCount: {
             check: string;
             /** Format: int64 */
@@ -144,12 +257,14 @@ export interface components {
         };
         Checks: {
             by_check: components["schemas"]["CheckCount"][];
+            /** @description What the AI judge found in the share it reviewed, most common first. */
+            by_problem: components["schemas"]["ProblemCount"][];
             /** @description How the failures were repaired. */
             by_repair: components["schemas"]["RepairCount"][];
             by_week: components["schemas"]["CheckWeek"][];
             /**
              * Format: int64
-             * @description Translations that started at step 1 and went through the free checks.
+             * @description Translations that went through the free checks.
              */
             checked: number;
             /** Format: int64 */
@@ -158,12 +273,12 @@ export interface components {
             fail_pct?: number | null;
             /**
              * Format: int64
-             * @description Of those, how many failed a check and were repaired.
+             * @description Of those, how many failed a check at first and were repaired.
              */
             failed: number;
             /**
              * Format: int64
-             * @description Still weak after step 2.
+             * @description Still failing after every repair.
              */
             still_weak: number;
         };
@@ -177,8 +292,33 @@ export interface components {
             /** @description Set for `group=day` and `group=month`. */
             model?: string | null;
         };
+        Difference: {
+            /** Format: double */
+            diff: number;
+            /** Format: double */
+            high: number;
+            /**
+             * Format: double
+             * @description 95 % interval.
+             */
+            low: number;
+        };
         ErrorBody: {
             error: string;
+        };
+        /**
+         * @description The first translation of a file, when it failed a free check. subtrans then repairs it: only the failing batches,
+         *     by the step that started and then by the other one, and if the file still fails, all of it by that other step.
+         */
+        FirstTry: {
+            /** @description Share of lines per check, 0–1. */
+            checks: {
+                [key: string]: number;
+            };
+            failed: string[];
+            model?: string | null;
+            /** @description The repair passes, in order. */
+            redo: components["schemas"]["Redo"][];
         };
         IngestStatus: {
             /**
@@ -199,6 +339,45 @@ export interface components {
              */
             translations: number;
         };
+        /** @enum {string} */
+        Level: "bad" | "warn" | "info";
+        ModelRow: {
+            /** Format: double */
+            avg_score?: number | null;
+            /**
+             * Format: double
+             * @description Judge and repairs included.
+             */
+            eur_per_file: number;
+            /** Format: double */
+            fail_pct?: number | null;
+            /**
+             * Format: int64
+             * @description Files that failed a free check at first, of those that had the checks.
+             */
+            failed: number;
+            /** Format: int64 */
+            judged: number;
+            last_at: string;
+            model: string;
+            /** Format: double */
+            sec_per_100_lines?: number | null;
+            /**
+             * Format: int64
+             * @description The step it started files at.
+             */
+            step: number;
+            /**
+             * Format: int64
+             * @description Files it made the first translation of.
+             */
+            translations: number;
+            /**
+             * Format: int64
+             * @description Files still failing after every repair.
+             */
+            weak: number;
+        };
         /** @description One issue the AI judge found in a translation. */
         Problem: {
             /** @description For example `meaning`, `untranslated`, `grammar`. */
@@ -206,6 +385,14 @@ export interface components {
             /** Format: int64 */
             line?: number | null;
             note: string;
+        };
+        ProblemCount: {
+            /**
+             * Format: int64
+             * @description Translations with this kind of problem.
+             */
+            count: number;
+            kind: string;
         };
         /** @description One repair pass. */
         Redo: {
@@ -221,7 +408,7 @@ export interface components {
             model?: string | null;
         };
         /** @enum {string} */
-        Repair: "step1-batches" | "step2-batches" | "step2-file" | "unfixed";
+        Repair: "step1-batches" | "step2-batches" | "whole-file" | "unfixed";
         RepairCount: {
             /** Format: int64 */
             count: number;
@@ -254,8 +441,11 @@ export interface components {
              * @description Every call for this show, retries and replaced translations included.
              */
             eur_spent: number;
-            /** Format: int64 */
-            fallbacks: number;
+            /**
+             * Format: int64
+             * @description Files whose first translation failed a free check.
+             */
+            first_failed: number;
             /** Format: int64 */
             judged: number;
             last_at: string;
@@ -267,20 +457,60 @@ export interface components {
             /** Format: int64 */
             weak: number;
         };
-        /**
-         * @description Step 1's output when it failed a free check. subtrans then repairs it: first only the failing batches with
-         *     step 1's model (once per retry effort), then those batches with step 2's model, and only if the file still fails,
-         *     the whole file with step 2's model.
-         */
-        Step1: {
-            /** @description Share of lines per check, 0–1. */
-            checks: {
-                [key: string]: number;
-            };
-            failed: string[];
-            model?: string | null;
-            /** @description The repair passes, in order. */
-            redo: components["schemas"]["Redo"][];
+        Status: {
+            /**
+             * Format: double
+             * @description New files start at step 2 until the month has cost this much; 0 = always at step 1.
+             */
+            best_first_eur: number;
+            /** Format: double */
+            eur_month: number;
+            /**
+             * Format: int64
+             * @description How many more files can start at step 2 this month.
+             */
+            files_left?: number | null;
+            /**
+             * Format: double
+             * @description The most a month may cost (`MAX_EUR`).
+             */
+            max_eur?: number | null;
+            /** @description YYYY-MM */
+            month: string;
+            /**
+             * Format: int64
+             * @description Files per 30 days.
+             */
+            pace: number;
+            /**
+             * Format: double
+             * @description The month's costs at the pace of the last 30 days.
+             */
+            projected_eur: number;
+            /**
+             * Format: int64
+             * @description The step a new Dutch file starts at now.
+             */
+            start_step: number;
+            steps: components["schemas"]["StepNow"][];
+            /** @description Most urgent first; empty when nothing needs attention. */
+            todo: components["schemas"]["Todo"][];
+            /**
+             * Format: double
+             * @description A full month at that pace.
+             */
+            typical_eur: number;
+        };
+        StepNow: {
+            /**
+             * Format: double
+             * @description Judge and repairs included; from the benchmark while production has no file yet.
+             */
+            eur_per_file?: number | null;
+            from_benchmark: boolean;
+            model: string;
+            /** Format: int64 */
+            step: number;
         };
         Summary: {
             /** Format: double */
@@ -301,13 +531,13 @@ export interface components {
              * @description Everything since the first call, test runs included.
              */
             eur_total: number;
-            /** Format: double */
-            fallback_pct?: number | null;
             /**
              * Format: int64
-             * @description Translations step 2 had to redo.
+             * @description Files whose first translation failed a free check, of those that had the checks.
              */
-            fallbacks: number;
+            first_failed: number;
+            /** Format: double */
+            first_failed_pct?: number | null;
             /**
              * Format: int64
              * @description Translations the AI judge reviewed (a random share).
@@ -323,6 +553,14 @@ export interface components {
             /** Format: int64 */
             weak: number;
         };
+        Todo: {
+            /** @description What to do about it. */
+            detail: string;
+            level: components["schemas"]["Level"];
+            /** @description A page of the dashboard with the matching rows. */
+            link?: string | null;
+            title: string;
+        };
         TranslationDetail: components["schemas"]["TranslationRow"] & {
             /** Format: double */
             accuracy?: number | null;
@@ -331,6 +569,7 @@ export interface components {
                 [key: string]: number;
             };
             file?: string | null;
+            first_try?: null | components["schemas"]["FirstTry"];
             /** Format: double */
             fluency?: number | null;
             history: components["schemas"]["Attempt"][];
@@ -342,7 +581,6 @@ export interface components {
             /** @description Subtitle path inside Bazarr's container. */
             path: string;
             problems: components["schemas"]["Problem"][];
-            step1?: null | components["schemas"]["Step1"];
         };
         TranslationPage: {
             items: components["schemas"]["TranslationRow"][];
@@ -364,7 +602,11 @@ export interface components {
              */
             eur: number;
             failed_checks: string[];
+            /** @description Checks the first translation failed, which started a repair. */
+            first_failed: string[];
             id: string;
+            /** @description The language translated into, for example Dutch. */
+            lang: string;
             /** Format: int64 */
             lines: number;
             model: string;
@@ -380,11 +622,15 @@ export interface components {
             show_kind: string;
             /**
              * Format: int64
-             * @description 1 = first model, 2 = fallback.
+             * @description The step that made the first translation: 1 = the cheap model, 2 = the better one.
+             */
+            start: number;
+            start_model: string;
+            /**
+             * Format: int64
+             * @description The step that worked on it last.
              */
             step: number;
-            /** @description Checks step 1 failed, which started a repair. */
-            step1_failed: string[];
             weak: boolean;
         };
     };
@@ -396,6 +642,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    benchmarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchRun"][];
+                };
+            };
+        };
+    };
     checks: {
         parameters: {
             query?: {
@@ -463,6 +728,28 @@ export interface operations {
             };
         };
     };
+    models: {
+        parameters: {
+            query?: {
+                /** @description Look-back window in days, 1–3650, default 30. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRow"][];
+                };
+            };
+        };
+    };
     shows: {
         parameters: {
             query?: never;
@@ -478,6 +765,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShowRow"][];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
                 };
             };
         };
@@ -510,8 +816,10 @@ export interface operations {
                 /** @description Exact show name. */
                 show?: string;
                 weak?: boolean;
-                /** @description 1 or 2. */
-                step?: number;
+                /** @description The step a file started at, 1 or 2. */
+                start?: number;
+                /** @description Whether the first translation failed a free check. */
+                failed?: boolean;
                 /** @description Text search in show, episode title and file name. */
                 q?: string;
                 sort?: "at" | "score" | "eur" | "show";

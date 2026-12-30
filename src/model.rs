@@ -27,11 +27,10 @@ pub struct Problem {
     pub note: String,
 }
 
-/// Step 1's output when it failed a free check. subtrans then repairs it: first only the failing batches with
-/// step 1's model (once per retry effort), then those batches with step 2's model, and only if the file still fails,
-/// the whole file with step 2's model.
+/// The first translation of a file, when it failed a free check. subtrans then repairs it: only the failing batches,
+/// by the step that started and then by the other one, and if the file still fails, all of it by that other step.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-pub struct Step1 {
+pub struct FirstTry {
     pub model: Option<String>,
     /// Share of lines per check, 0–1.
     #[serde(default, deserialize_with = "null_default")]
@@ -66,17 +65,19 @@ fn batches<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
     Ok(serde_json::Value::deserialize(d)?.as_i64())
 }
 
-impl Step1 {
-    /// How step 1's failure was repaired. `final_failed` is what the finished translation still fails.
-    pub fn repair(&self, final_failed: &[String]) -> Repair {
-        if self.redo.is_empty() {
-            // Before the batch repair (2026-10-06) a failed step 1 always went straight to step 2, whole file.
-            return if final_failed.is_empty() { Repair::Step2File } else { Repair::Unfixed };
+impl FirstTry {
+    /// How the failure was repaired. `start` is the step that made this first translation, `final_failed` what the
+    /// finished translation still fails.
+    pub fn repair(&self, start: i64, final_failed: &[String]) -> Repair {
+        if !final_failed.is_empty() {
+            return Repair::Unfixed;
         }
         match self.redo.iter().find(|r| r.failed.is_empty()) {
+            // No passes logged: before 2026-10-06 a failed file always went to the other step as a whole.
+            None if self.redo.is_empty() => Repair::WholeFile,
             None => Repair::Unfixed,
-            Some(r) if r.batches.is_none() => Repair::Step2File,
-            Some(r) if r.model.is_some() && r.model == self.model => Repair::Step1Batches,
+            Some(r) if r.batches.is_none() => Repair::WholeFile,
+            Some(r) if (r.model == self.model) == (start == 1) => Repair::Step1Batches,
             Some(_) => Repair::Step2Batches,
         }
     }
@@ -85,12 +86,12 @@ impl Step1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Repair {
-    /// Redoing the failing batches with step 1's model was enough.
+    /// Step 1's model redid the failing batches.
     Step1Batches,
-    /// The failing batches needed step 2's model.
+    /// Step 2's model redid the failing batches.
     Step2Batches,
-    /// The whole file was redone with step 2's model.
-    Step2File,
+    /// The step that didn't start redid the whole file.
+    WholeFile,
     /// Still failing a check after every pass: a weak translation.
     Unfixed,
 }
@@ -100,7 +101,7 @@ impl Repair {
         match self {
             Self::Step1Batches => "step1-batches",
             Self::Step2Batches => "step2-batches",
-            Self::Step2File => "step2-file",
+            Self::WholeFile => "whole-file",
             Self::Unfixed => "unfixed",
         }
     }
@@ -121,29 +122,40 @@ pub struct Attempt {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
 
-    fn step1(redo: serde_json::Value) -> Step1 {
-        serde_json::from_value(serde_json::json!({"model": "luna", "failed": ["shifted"], "redo": redo})).unwrap()
+    fn repair(start: i64, model: &str, redo: &[(&str, Value, &[&str])], final_failed: &[&str]) -> Repair {
+        let redo: Vec<Value> = redo
+            .iter()
+            .map(|(model, batches, failed)| json!({"model": model, "effort": null, "batches": batches, "failed": failed}))
+            .collect();
+        let first: FirstTry =
+            serde_json::from_value(json!({"model": model, "failed": ["shifted"], "redo": redo})).unwrap();
+        first.repair(start, &final_failed.iter().map(ToString::to_string).collect::<Vec<_>>())
     }
 
     #[test]
-    fn repair_route() {
-        use serde_json::json;
-        let pass = |model: &str, batches: serde_json::Value, failed: &[&str]| json!({"model": model, "effort": null, "batches": batches, "failed": failed});
-        let ok: &[String] = &[];
-        let failing = &["missing".to_string()];
-        assert_eq!(step1(json!([pass("luna", json!(2), &[])])).repair(ok), Repair::Step1Batches);
-        assert_eq!(
-            step1(json!([pass("luna", json!(2), &["shifted"]), pass("gemini", json!(1), &[])])).repair(ok),
-            Repair::Step2Batches
-        );
-        assert_eq!(
-            step1(json!([pass("gemini", json!(1), &["missing"]), pass("gemini", json!("all"), &[])])).repair(ok),
-            Repair::Step2File
-        );
-        assert_eq!(step1(json!([pass("gemini", json!("all"), &["missing"])])).repair(failing), Repair::Unfixed);
-        // Older entries have no passes: step 2 redid the whole file.
-        assert_eq!(step1(json!(null)).repair(ok), Repair::Step2File);
-        assert_eq!(step1(json!(null)).repair(failing), Repair::Unfixed);
+    fn started_at_step_1() {
+        assert_eq!(repair(1, "luna", &[("luna", json!(2), &[])], &[]), Repair::Step1Batches);
+        let both = [("luna", json!(2), &["shifted"][..]), ("sol", json!(1), &[])];
+        assert_eq!(repair(1, "luna", &both, &[]), Repair::Step2Batches);
+        let whole = [("sol", json!(1), &["missing"][..]), ("sol", json!("all"), &[])];
+        assert_eq!(repair(1, "luna", &whole, &[]), Repair::WholeFile);
+        assert_eq!(repair(1, "luna", &[("sol", json!("all"), &["missing"])], &["missing"]), Repair::Unfixed);
+    }
+
+    #[test]
+    fn started_at_step_2() {
+        assert_eq!(repair(2, "sol", &[("sol", json!(1), &[])], &[]), Repair::Step2Batches);
+        let other = [("sol", json!(1), &["shifted"][..]), ("luna", json!(1), &[])];
+        assert_eq!(repair(2, "sol", &other, &[]), Repair::Step1Batches);
+        let whole = [("luna", json!(1), &["shifted"][..]), ("luna", json!("all"), &[])];
+        assert_eq!(repair(2, "sol", &whole, &[]), Repair::WholeFile);
+    }
+
+    #[test]
+    fn older_entries_without_passes() {
+        assert_eq!(repair(1, "luna", &[], &[]), Repair::WholeFile);
+        assert_eq!(repair(1, "luna", &[], &["missing"]), Repair::Unfixed);
     }
 }

@@ -14,7 +14,12 @@ use tower::ServiceExt;
 const RATE: f64 = 0.86;
 
 fn fixtures() -> AppState {
-    let state = AppState::new(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures"), RATE).unwrap();
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
+    let state = AppState {
+        bench_dir: PathBuf::from(dir).join("bench"),
+        max_eur: Some(5.0),
+        ..AppState::new(dir, RATE).unwrap()
+    };
     state.ingest().unwrap();
     state
 }
@@ -59,8 +64,8 @@ async fn summary_for_a_month() {
     assert_eq!(s["translations_month"], 4);
     assert_eq!(s["judged"], 4);
     assert_eq!(s["avg_score"], 76.3);
-    assert_eq!(s["fallbacks"], 2);
-    assert_eq!(s["fallback_pct"], 40.0);
+    assert_eq!(s["first_failed"], 3);
+    assert_eq!(s["first_failed_pct"], 75.0); // of the 4 that had the checks
     assert_eq!(s["weak"], 1);
     assert_eq!(s["last_translation_at"], "2026-10-11T22:00:00");
     let buckets: Vec<i64> =
@@ -117,12 +122,13 @@ async fn translations_filter_sort_and_page() {
     let (_, page) = get(&state, "/api/translations?weak=true").await;
     assert_eq!(page["total"], 1);
     assert_eq!(page["items"][0]["episode_title"], "Fog");
-    assert_eq!(page["items"][0]["step1_failed"], serde_json::json!(["missing", "untranslated"]));
+    assert_eq!(page["items"][0]["first_failed"], serde_json::json!(["missing", "untranslated"]));
     assert_eq!(page["items"][0]["repair"], "unfixed");
 
-    let (_, page) = get(&state, "/api/translations?step=2&sort=show&order=asc").await;
+    let (_, page) = get(&state, "/api/translations?failed=true&start=1&sort=show&order=asc").await;
     let episodes: Vec<i64> = page["items"].as_array().unwrap().iter().map(|r| r["episode"].as_i64().unwrap()).collect();
-    assert_eq!(episodes, [2, 3]);
+    assert_eq!(episodes, [2, 3, 9]);
+    assert_eq!(get(&state, "/api/translations?start=2").await.1["total"], 0);
 
     let (_, page) = get(&state, "/api/translations?sort=score&order=asc").await;
     assert_eq!(page["items"][0]["score"], 58.0);
@@ -151,9 +157,9 @@ async fn translation_detail() {
     assert_eur(&d["eur"], 0.102);
     assert_eq!(d["problems"].as_array().unwrap().len(), 2);
     assert_eq!(d["problems"][0]["kind"], "untranslated");
-    assert_eq!(d["step1"]["failed"], serde_json::json!(["missing", "untranslated"]));
-    assert_eq!(d["step1"]["redo"].as_array().unwrap().len(), 3);
-    assert_eq!(d["step1"]["redo"][2]["batches"], Value::Null); // the whole file
+    assert_eq!(d["first_try"]["failed"], serde_json::json!(["missing", "untranslated"]));
+    assert_eq!(d["first_try"]["redo"].as_array().unwrap().len(), 3);
+    assert_eq!(d["first_try"]["redo"][2]["batches"], Value::Null); // the whole file
     assert_eq!(d["history"][0]["step"], 2);
     assert_eq!(d["history"][0]["failed"], serde_json::json!(["missing"]));
     assert_eq!(d["checks"]["missing"], 0.024);
@@ -182,15 +188,101 @@ async fn checks_and_shows() {
         .map(|r| (r["check"].as_str().unwrap(), r["failed"].as_i64().unwrap()))
         .collect();
     assert_eq!(by_check, [("shifted", 2), ("missing", 1), ("untranslated", 1)]);
+    assert_eq!(
+        c["by_problem"],
+        serde_json::json!([{"kind": "grammar", "count": 1}, {"kind": "meaning", "count": 1}, {"kind": "untranslated", "count": 1}])
+    );
 
     let (_, shows) = get(&state, "/api/shows").await;
     let names: Vec<&str> = shows.as_array().unwrap().iter().map(|r| r["show"].as_str().unwrap()).collect();
     assert_eq!(names, ["Paper Lanterns", "The Night Bakery", "Harbour Watch"]);
     let harbour = &shows[2];
     assert_eq!((harbour["translations"].as_i64(), harbour["weak"].as_i64()), (Some(3), Some(1)));
+    assert_eq!(harbour["first_failed"], 2);
     assert_eur(&harbour["eur"], 0.194);
     assert_eur(&harbour["eur_spent"], 0.198);
     assert_eq!(harbour["avg_score"], 71.0);
+}
+
+#[tokio::test]
+async fn models_on_real_files() {
+    let (_, rows) = get(&fixtures(), "/api/models?days=3650").await;
+    assert_eq!(rows.as_array().unwrap().len(), 1); // step 2 only repaired, it never made a first translation
+    let luna = &rows[0];
+    assert_eq!((luna["step"].as_i64(), luna["model"].as_str()), (Some(1), Some("openai/gpt-6-luna")));
+    assert_eq!(
+        (luna["translations"].as_i64(), luna["failed"].as_i64(), luna["weak"].as_i64()),
+        (Some(5), Some(3), Some(1))
+    );
+    assert_eq!((luna["avg_score"].as_f64(), luna["fail_pct"].as_f64()), (Some(76.3), Some(75.0)));
+    assert_eur(&luna["eur_per_file"], (0.179 + 0.048) / 5.0);
+    assert_eq!(luna["sec_per_100_lines"], 9.4); // 370 s for 3,950 lines
+}
+
+#[tokio::test]
+async fn benchmarks_newest_first() {
+    let (_, runs) = get(&fixtures(), "/api/benchmarks").await;
+    let names: Vec<&str> = runs.as_array().unwrap().iter().map(|r| r["run"].as_str().unwrap()).collect();
+    assert_eq!(names, ["2026-10", "2026-07"]); // the broken file is left out
+    assert_eur(&runs[0]["eur"], 10.0);
+    let rows = runs[0]["rows"].as_array().unwrap();
+    let models: Vec<&str> = rows.iter().map(|r| r["model"].as_str().unwrap()).collect();
+    assert_eq!(
+        models,
+        ["b/best@low", "openai/gpt-6-luna@low", "google/gemini-3.7-flash", "human", "a/looked@low", "a/cheap@low"]
+    );
+    assert_eq!(rows[0]["same_method"], 83.0);
+    assert_eq!(rows[0]["against"]["1"]["low"], 1.0);
+    // Without settings.json: the models last seen at each step.
+    let steps: Vec<Option<i64>> = rows.iter().map(|r| r["step_now"].as_i64()).collect();
+    assert_eq!(steps, [None, Some(1), Some(2), None, None, None]);
+}
+
+#[tokio::test]
+async fn status_follows_subtrans_settings() {
+    let dir = scratch("settings");
+    fs::write(
+        dir.join("settings.json"),
+        r#"{"steps": {"1": "openai/gpt-6-luna", "2": "b/best"}, "best_first_eur": 2.0, "threshold": 72}"#,
+    )
+    .unwrap();
+    let state = AppState { bench_dir: fixtures().bench_dir, max_eur: Some(5.0), ..AppState::new(&dir, RATE).unwrap() };
+    state.ingest().unwrap();
+    let (status, s) = get(&state, "/api/status").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!((s["best_first_eur"].as_f64(), s["max_eur"].as_f64()), (Some(2.0), Some(5.0)));
+    assert_eq!((s["start_step"].as_i64(), s["files_left"].as_i64()), (Some(2), Some(10))); // €2 at €0.20
+    assert_eur(&s["steps"][0]["eur_per_file"], (0.179 + 0.048) / 5.0);
+    assert_eq!(
+        s["steps"][1],
+        serde_json::json!({"step": 2, "model": "b/best", "eur_per_file": 0.2, "from_benchmark": true})
+    );
+    let titles: Vec<&str> = s["todo"].as_array().unwrap().iter().map(|t| t["title"].as_str().unwrap()).collect();
+    assert!(titles.contains(&"1 cheaper model never got a score from a judge"), "{titles:?}");
+    assert!(!titles.iter().any(|t| t.contains("gemini")), "{titles:?}"); // stops, but is no longer in use
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn files_that_start_at_step_2() {
+    let dir = scratch("start");
+    let first = r#"{"model": "sol", "failed": ["shifted"], "checks": {}, "redo": [{"model": "sol", "effort": null, "batches": 1, "failed": []}]}"#;
+    fs::write(
+        dir.join("state.json"),
+        format!(
+            r#"{{"/m/a.srt": {{"title": "A - S01E01 - B", "lang": "Japanese", "tier": 2, "start": 2, "model": "sol", "checks": {{}}, "step1": null, "step2": {first}, "at": "2026-12-30T10:00:00"}}}}"#
+        ),
+    )
+    .unwrap();
+    let state = AppState::new(&dir, RATE).unwrap();
+    state.ingest().unwrap();
+    let (_, page) = get(&state, "/api/translations?start=2&failed=true").await;
+    let row = &page["items"][0];
+    assert_eq!((row["start"].as_i64(), row["start_model"].as_str()), (Some(2), Some("sol")));
+    assert_eq!((row["repair"].as_str(), row["lang"].as_str()), (Some("step2-batches"), Some("Japanese")));
+    let (_, c) = get(&state, "/api/checks?days=3650").await;
+    assert_eq!((c["checked"].as_i64(), c["failed"].as_i64()), (Some(1), Some(1)));
+    fs::remove_dir_all(dir).unwrap();
 }
 
 /// Copies the fixtures to a temp folder the test can change.
@@ -269,6 +361,9 @@ async fn missing_files_are_fine() {
 async fn openapi_lists_every_endpoint() {
     let (_, spec) = get(&fixtures(), "/api/openapi.json").await;
     for path in [
+        "/api/status",
+        "/api/models",
+        "/api/benchmarks",
         "/api/summary",
         "/api/costs",
         "/api/translations",

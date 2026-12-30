@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import type { Repair } from "../api/client";
-import { repair } from "../format";
+import { model, repair } from "../format";
 
 export type Tone = "good" | "warn" | "bad" | "neutral";
 
@@ -34,13 +34,18 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   return <span className={`badge tone-${tone}`}>{children}</span>;
 }
 
-export function StepBadge({ step }: { step: number }) {
-  return <Badge tone={step === 1 ? "neutral" : "warn"}>step {step}</Badge>;
+/** The model that made the first translation; which step it was is in the tooltip. */
+export function StartBadge({ row }: { row: { start: number; start_model: string } }) {
+  return (
+    <span className="badge" title={`started at step ${row.start}`}>
+      {model(row.start_model)}
+    </span>
+  );
 }
 
 export function RepairBadge({ value }: { value: Repair | null | undefined }) {
   if (!value) return null;
-  return <Badge tone={value === "unfixed" ? "bad" : value === "step1-batches" ? "good" : "warn"}>{repair(value)}</Badge>;
+  return <Badge tone={value === "unfixed" ? "bad" : value === "whole-file" ? "warn" : "good"}>{repair(value)}</Badge>;
 }
 
 /** 80 on the judge's scale reads as good, below 70 as weak (the judge scores strictly: 72 is already decent). */
@@ -57,12 +62,13 @@ export function Load<T>({ query, children }: { query: UseQueryResult<T>; childre
 }
 
 const MODEL_COLORS: [string, string][] = [
-  ["luna", "var(--blue)"],
-  ["gemini", "var(--purple)"],
-  ["claude", "var(--teal)"],
-  ["sonnet", "var(--teal)"],
+  ["luna", "var(--model-1)"],
+  ["sol", "var(--model-2)"],
+  ["gemini", "var(--model-3)"],
+  ["claude", "var(--model-4)"],
+  ["sonnet", "var(--model-4)"],
 ];
-const FALLBACK_COLORS = ["var(--pink)", "var(--yellow)", "var(--indigo)", "var(--grey)"];
+const FALLBACK_COLORS = ["var(--pink)", "var(--indigo)", "var(--grey)"];
 
 export function modelColor(name: string, index: number): string {
   const known = MODEL_COLORS.find(([part]) => name.toLowerCase().includes(part));

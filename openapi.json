@@ -10,6 +10,28 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/benchmarks": {
+      "get": {
+        "tags": [],
+        "summary": "Every run, newest first.",
+        "operationId": "benchmarks",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BenchRun"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/checks": {
       "get": {
         "tags": [],
@@ -114,6 +136,40 @@
         }
       }
     },
+    "/api/models": {
+      "get": {
+        "tags": [],
+        "summary": "How the models do on real files, by the one that made the first translation.",
+        "operationId": "models",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Look-back window in days, 1–3650, default 30.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shows": {
       "get": {
         "tags": [],
@@ -128,6 +184,24 @@
                   "items": {
                     "$ref": "#/components/schemas/ShowRow"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "tags": [],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
                 }
               }
             }
@@ -187,13 +261,22 @@
             }
           },
           {
-            "name": "step",
+            "name": "start",
             "in": "query",
-            "description": "1 or 2.",
+            "description": "The step a file started at, 1 or 2.",
             "required": false,
             "schema": {
               "type": "integer",
               "format": "int64"
+            }
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "description": "Whether the first translation failed a free check.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -342,6 +425,148 @@
           }
         }
       },
+      "BenchRow": {
+        "type": "object",
+        "description": "One model setting in a run. `null` = not measured.",
+        "required": [
+          "model",
+          "judged_passages",
+          "against"
+        ],
+        "properties": {
+          "against": {
+            "type": "object",
+            "description": "Difference with the model that was step 1 or 2 at the time, on the same passages; left out\nwithout passages in common.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "eur_per_episode": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "failed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Passages that failed a free check."
+          },
+          "first_look": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "One judge on three passages, for models that went no further."
+          },
+          "judged_passages": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "judges": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The judges' average, 0-100."
+          },
+          "model": {
+            "type": "string",
+            "description": "`model@effort`, with `+name` for another prompt; `human` is the human subtitle."
+          },
+          "passages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "same_method": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The average on the passages and with the judges every run shares: the figure to compare runs with."
+          },
+          "sec_per_100_lines": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "step_now": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The step this setting has in subtrans today, not at the time of the run."
+          }
+        }
+      },
+      "BenchRun": {
+        "type": "object",
+        "description": "One run of the benchmark.",
+        "required": [
+          "run",
+          "eur",
+          "judges",
+          "in_use",
+          "warnings",
+          "rows"
+        ],
+        "properties": {
+          "eur": {
+            "type": "number",
+            "format": "double",
+            "description": "What the run cost."
+          },
+          "in_use": {
+            "type": "object",
+            "description": "Step -> the setting it had at the time.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "judges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchRow"
+            },
+            "description": "Best score first; models without a score last."
+          },
+          "run": {
+            "type": "string",
+            "description": "YYYY-MM"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CheckCount": {
         "type": "object",
         "required": [
@@ -389,7 +614,8 @@
           "still_weak",
           "by_check",
           "by_repair",
-          "by_week"
+          "by_week",
+          "by_problem"
         ],
         "properties": {
           "by_check": {
@@ -397,6 +623,13 @@
             "items": {
               "$ref": "#/components/schemas/CheckCount"
             }
+          },
+          "by_problem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemCount"
+            },
+            "description": "What the AI judge found in the share it reviewed, most common first."
           },
           "by_repair": {
             "type": "array",
@@ -414,7 +647,7 @@
           "checked": {
             "type": "integer",
             "format": "int64",
-            "description": "Translations that started at step 1 and went through the free checks."
+            "description": "Translations that went through the free checks."
           },
           "days": {
             "type": "integer",
@@ -430,12 +663,12 @@
           "failed": {
             "type": "integer",
             "format": "int64",
-            "description": "Of those, how many failed a check and were repaired."
+            "description": "Of those, how many failed a check at first and were repaired."
           },
           "still_weak": {
             "type": "integer",
             "format": "int64",
-            "description": "Still weak after step 2."
+            "description": "Still failing after every repair."
           }
         }
       },
@@ -468,6 +701,29 @@
           }
         }
       },
+      "Difference": {
+        "type": "object",
+        "required": [
+          "diff",
+          "low",
+          "high"
+        ],
+        "properties": {
+          "diff": {
+            "type": "number",
+            "format": "double"
+          },
+          "high": {
+            "type": "number",
+            "format": "double"
+          },
+          "low": {
+            "type": "number",
+            "format": "double",
+            "description": "95 % interval."
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "required": [
@@ -476,6 +732,47 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "FirstTry": {
+        "type": "object",
+        "description": "The first translation of a file, when it failed a free check. subtrans then repairs it: only the failing batches,\nby the step that started and then by the other one, and if the file still fails, all of it by that other step.",
+        "required": [
+          "checks",
+          "failed",
+          "redo"
+        ],
+        "properties": {
+          "checks": {
+            "type": "object",
+            "description": "Share of lines per check, 0–1.",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Redo"
+            },
+            "description": "The repair passes, in order."
           }
         }
       },
@@ -516,6 +813,85 @@
           }
         }
       },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "bad",
+          "warn",
+          "info"
+        ]
+      },
+      "ModelRow": {
+        "type": "object",
+        "required": [
+          "step",
+          "model",
+          "translations",
+          "judged",
+          "failed",
+          "weak",
+          "eur_per_file",
+          "last_at"
+        ],
+        "properties": {
+          "avg_score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "eur_per_file": {
+            "type": "number",
+            "format": "double",
+            "description": "Judge and repairs included."
+          },
+          "fail_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files that failed a free check at first, of those that had the checks."
+          },
+          "judged": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_at": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "sec_per_100_lines": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "step": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The step it started files at."
+          },
+          "translations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files it made the first translation of."
+          },
+          "weak": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files still failing after every repair."
+          }
+        }
+      },
       "Problem": {
         "type": "object",
         "description": "One issue the AI judge found in a translation.",
@@ -536,6 +912,23 @@
             "format": "int64"
           },
           "note": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemCount": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Translations with this kind of problem."
+          },
+          "kind": {
             "type": "string"
           }
         }
@@ -582,7 +975,7 @@
         "enum": [
           "step1-batches",
           "step2-batches",
-          "step2-file",
+          "whole-file",
           "unfixed"
         ]
       },
@@ -636,7 +1029,7 @@
           "eur_spent",
           "judged",
           "weak",
-          "fallbacks",
+          "first_failed",
           "last_at"
         ],
         "properties": {
@@ -657,9 +1050,10 @@
             "format": "double",
             "description": "Every call for this show, retries and replaced translations included."
           },
-          "fallbacks": {
+          "first_failed": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "Files whose first translation failed a free check."
           },
           "judged": {
             "type": "integer",
@@ -685,44 +1079,109 @@
           }
         }
       },
-      "Step1": {
+      "Status": {
         "type": "object",
-        "description": "Step 1's output when it failed a free check. subtrans then repairs it: first only the failing batches with\nstep 1's model (once per retry effort), then those batches with step 2's model, and only if the file still fails,\nthe whole file with step 2's model.",
         "required": [
-          "checks",
-          "failed",
-          "redo"
+          "month",
+          "eur_month",
+          "best_first_eur",
+          "projected_eur",
+          "typical_eur",
+          "pace",
+          "start_step",
+          "steps",
+          "todo"
         ],
         "properties": {
-          "checks": {
-            "type": "object",
-            "description": "Share of lines per check, 0–1.",
-            "additionalProperties": {
-              "type": "number",
-              "format": "double"
-            },
-            "propertyNames": {
-              "type": "string"
-            }
+          "best_first_eur": {
+            "type": "number",
+            "format": "double",
+            "description": "New files start at step 2 until the month has cost this much; 0 = always at step 1."
           },
-          "failed": {
+          "eur_month": {
+            "type": "number",
+            "format": "double"
+          },
+          "files_left": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How many more files can start at step 2 this month."
+          },
+          "max_eur": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The most a month may cost (`MAX_EUR`)."
+          },
+          "month": {
+            "type": "string",
+            "description": "YYYY-MM"
+          },
+          "pace": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files per 30 days."
+          },
+          "projected_eur": {
+            "type": "number",
+            "format": "double",
+            "description": "The month's costs at the pace of the last 30 days."
+          },
+          "start_step": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The step a new Dutch file starts at now."
+          },
+          "steps": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/StepNow"
             }
+          },
+          "todo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Todo"
+            },
+            "description": "Most urgent first; empty when nothing needs attention."
+          },
+          "typical_eur": {
+            "type": "number",
+            "format": "double",
+            "description": "A full month at that pace."
+          }
+        }
+      },
+      "StepNow": {
+        "type": "object",
+        "required": [
+          "step",
+          "model",
+          "from_benchmark"
+        ],
+        "properties": {
+          "eur_per_file": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Judge and repairs included; from the benchmark while production has no file yet."
+          },
+          "from_benchmark": {
+            "type": "boolean"
           },
           "model": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
-          "redo": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Redo"
-            },
-            "description": "The repair passes, in order."
+          "step": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -738,7 +1197,7 @@
           "translations",
           "translations_month",
           "judged",
-          "fallbacks",
+          "first_failed",
           "weak",
           "score_buckets"
         ],
@@ -772,17 +1231,17 @@
             "format": "double",
             "description": "Everything since the first call, test runs included."
           },
-          "fallback_pct": {
+          "first_failed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files whose first translation failed a free check, of those that had the checks."
+          },
+          "first_failed_pct": {
             "type": [
               "number",
               "null"
             ],
             "format": "double"
-          },
-          "fallbacks": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Translations step 2 had to redo."
           },
           "judged": {
             "type": "integer",
@@ -815,6 +1274,33 @@
           "weak": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "Todo": {
+        "type": "object",
+        "required": [
+          "level",
+          "title",
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "What to do about it."
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A page of the dashboard with the matching rows."
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -859,6 +1345,17 @@
                   "null"
                 ]
               },
+              "first_try": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FirstTry",
+                    "description": "The first translation and its repair, only when it failed a free check."
+                  }
+                ]
+              },
               "fluency": {
                 "type": [
                   "number",
@@ -895,16 +1392,6 @@
                 "items": {
                   "$ref": "#/components/schemas/Problem"
                 }
-              },
-              "step1": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/Step1"
-                  }
-                ]
               }
             }
           }
@@ -945,6 +1432,9 @@
           "id",
           "show",
           "show_kind",
+          "lang",
+          "start",
+          "start_model",
           "step",
           "model",
           "lines",
@@ -952,7 +1442,7 @@
           "eur",
           "at",
           "failed_checks",
-          "step1_failed"
+          "first_failed"
         ],
         "properties": {
           "at": {
@@ -982,8 +1472,19 @@
               "type": "string"
             }
           },
+          "first_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Checks the first translation failed, which started a repair."
+          },
           "id": {
             "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "description": "The language translated into, for example Dutch."
           },
           "lines": {
             "type": "integer",
@@ -1030,17 +1531,18 @@
             "type": "string",
             "description": "series or movie."
           },
+          "start": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The step that made the first translation: 1 = the cheap model, 2 = the better one."
+          },
+          "start_model": {
+            "type": "string"
+          },
           "step": {
             "type": "integer",
             "format": "int64",
-            "description": "1 = first model, 2 = fallback."
-          },
-          "step1_failed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Checks step 1 failed, which started a repair."
+            "description": "The step that worked on it last."
           },
           "weak": {
             "type": "boolean"

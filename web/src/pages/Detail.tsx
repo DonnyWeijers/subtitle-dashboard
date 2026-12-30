@@ -2,7 +2,7 @@ import { Link, useParams } from "react-router";
 
 import type { TranslationDetail } from "../api/client";
 import { useTranslation } from "../api/queries";
-import { Badge, Card, Kpi, Load, RepairBadge, StepBadge, scoreTone } from "../components/ui";
+import { Badge, Card, Kpi, Load, RepairBadge, StartBadge, scoreTone } from "../components/ui";
 import { check, dateTime, episode, euro, model, number, percent } from "../format";
 
 export function Detail() {
@@ -28,12 +28,19 @@ function View({ t }: { t: TranslationDetail }) {
         </h1>
         {t.episode_title && <p className="subtitle">{t.episode_title}</p>}
         <p className="tags">
-          <StepBadge step={t.step} />
+          <StartBadge row={t} />
           <RepairBadge value={t.repair} />
-          {t.weak && <Badge tone="bad">weak</Badge>}
+          {t.lang !== "Dutch" && <Badge>{t.lang}</Badge>}
+          {t.weak && t.repair !== "unfixed" && <Badge tone="bad">weak</Badge>}
           <span className="muted small">{dateTime(t.at)}</span>
         </p>
         {t.file && <p className="muted small break">{t.file}</p>}
+        {t.weak && (
+          <p>
+            This file still fails a check after every repair. Another release of the episode, with other English
+            subtitles, is usually the quickest fix.
+          </p>
+        )}
       </Card>
 
       <div className="kpis">
@@ -52,7 +59,7 @@ function View({ t }: { t: TranslationDetail }) {
               <thead>
                 <tr>
                   <th>Check</th>
-                  {t.step1 && <th className="num">Step 1</th>}
+                  {t.first_try && <th className="num">At first</th>}
                   <th className="num">Final</th>
                 </tr>
               </thead>
@@ -60,9 +67,9 @@ function View({ t }: { t: TranslationDetail }) {
                 {finalChecks.map(([name, share]) => (
                   <tr key={name}>
                     <td>{check(name)}</td>
-                    {t.step1 && (
-                      <td className={`num ${t.step1.failed.includes(name) ? "tone-text-bad" : ""}`}>
-                        {percent((t.step1.checks[name] ?? 0) * 100, 2)}
+                    {t.first_try && (
+                      <td className={`num ${t.first_try.failed.includes(name) ? "tone-text-bad" : ""}`}>
+                        {percent((t.first_try.checks[name] ?? 0) * 100, 2)}
                       </td>
                     )}
                     <td className={`num ${t.failed_checks.includes(name) ? "tone-text-bad" : ""}`}>
@@ -73,11 +80,11 @@ function View({ t }: { t: TranslationDetail }) {
               </tbody>
             </table>
           )}
-          {t.step1 && t.step1.redo.length > 0 && (
+          {t.first_try && t.first_try.redo.length > 0 && (
             <>
               <h3>Repair</h3>
               <ol className="steps">
-                {t.step1.redo.map((r, i) => (
+                {t.first_try.redo.map((r, i) => (
                   <li key={i}>
                     {r.batches == null ? "Whole file" : `${r.batches} batch${r.batches === 1 ? "" : "es"}`} with{" "}
                     {model(r.model)}
@@ -120,7 +127,7 @@ function View({ t }: { t: TranslationDetail }) {
               <li key={i} className="list-row">
                 <span>{dateTime(h.at)}</span>
                 <span className="list-tags">
-                  {h.step != null && <StepBadge step={h.step} />}
+                  {h.step != null && <Badge>step {h.step}</Badge>}
                   {h.failed.length > 0 && <Badge tone="bad">{h.failed.map(check).join(", ")}</Badge>}
                   <span className="num">{number(h.score)}</span>
                 </span>

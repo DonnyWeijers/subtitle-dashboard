@@ -15,8 +15,10 @@ use serde_json::Value;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::AppState;
-use crate::db::{IngestStatus, not_test};
-use crate::model::{Attempt, Problem, Redo, Repair, Step1};
+use crate::bench::{self, BenchRow, BenchRun, Difference};
+use crate::db::{IngestStatus, Settings, not_test};
+use crate::model::{Attempt, FirstTry, Problem, Redo, Repair};
+use crate::status::{self, Level, Status, StepNow, Todo};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -24,18 +26,35 @@ use crate::model::{Attempt, Problem, Redo, Repair, Step1};
         title = "subtitle-dashboard",
         description = "Costs and quality of the subtitle translation service (subtrans). All amounts in euros."
     ),
-    paths(summary, costs, translations, translation, checks, shows, health),
-    components(schemas(Problem, Step1, Redo, Repair, Attempt, IngestStatus))
+    paths(status, summary, costs, translations, translation, checks, models, benchmarks, shows, health),
+    components(schemas(
+        Problem,
+        FirstTry,
+        Redo,
+        Repair,
+        Attempt,
+        IngestStatus,
+        BenchRun,
+        BenchRow,
+        Difference,
+        Status,
+        StepNow,
+        Todo,
+        Level
+    ))
 )]
 pub struct ApiDoc;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/status", get(status))
         .route("/summary", get(summary))
         .route("/costs", get(costs))
         .route("/translations", get(translations))
         .route("/translations/{id}", get(translation))
         .route("/checks", get(checks))
+        .route("/models", get(models))
+        .route("/benchmarks", get(benchmarks))
         .route("/shows", get(shows))
         .route("/health", get(health))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
@@ -83,10 +102,15 @@ where
     T: Send + 'static,
 {
     let db = state.db.clone();
-    tokio::task::spawn_blocking(move || f(&db.lock().unwrap_or_else(PoisonError::into_inner)))
-        .await
-        .map_err(|e| ApiError::Internal(e.to_string()))?
-        .map(Json)
+    blocking(move || f(&db.lock().unwrap_or_else(PoisonError::into_inner))).await
+}
+
+async fn blocking<T, F>(f: F) -> Result<Json<T>, ApiError>
+where
+    F: FnOnce() -> Result<T, ApiError> + Send + 'static,
+    T: Send + 'static,
+{
+    tokio::task::spawn_blocking(f).await.map_err(|e| ApiError::Internal(e.to_string()))?.map(Json)
 }
 
 fn json_or_default<T: for<'de> Deserialize<'de> + Default>(text: Option<String>) -> T {
@@ -101,6 +125,44 @@ fn check_date(name: &str, value: &str) -> Result<(), ApiError> {
 
 fn check_month(value: &str) -> Result<(), ApiError> {
     check_date("month", &format!("{value}-01")).map_err(|_| ApiError::BadRequest("month must be YYYY-MM".into()))
+}
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+/// `None` when there is nothing to take a share of.
+fn pct(part: i64, whole: i64) -> Option<f64> {
+    (whole > 0).then(|| round1(100.0 * part as f64 / whole as f64))
+}
+
+// ---------- /status and /benchmarks ----------
+
+#[utoipa::path(get, path = "/api/status", responses((status = 200, body = Status)))]
+async fn status(State(state): State<AppState>) -> Result<Json<Status>, ApiError> {
+    blocking(move || {
+        let (settings, runs) = settings_and_runs(&state)?;
+        let last_error = state.ingester.lock().unwrap_or_else(PoisonError::into_inner).status.last_error.clone();
+        let conn = state.db.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(status::status(&conn, &settings, state.max_eur, &runs, last_error.as_deref())?)
+    })
+    .await
+}
+
+/// Every run, newest first.
+#[utoipa::path(get, path = "/api/benchmarks", responses((status = 200, body = Vec<BenchRun>)))]
+async fn benchmarks(State(state): State<AppState>) -> Result<Json<Vec<BenchRun>>, ApiError> {
+    blocking(move || Ok(settings_and_runs(&state)?.1)).await
+}
+
+/// Ingest locks the ingester and then the database, so this holds one lock at a time.
+fn settings_and_runs(state: &AppState) -> Result<(Settings, Vec<BenchRun>), ApiError> {
+    let (settings, rate) = {
+        let ingester = state.ingester.lock().unwrap_or_else(PoisonError::into_inner);
+        (ingester.settings.clone(), ingester.eur_per_usd())
+    };
+    let steps = status::steps(&state.db.lock().unwrap_or_else(PoisonError::into_inner), &settings)?;
+    Ok((settings, bench::load(&state.bench_dir, rate, &steps)))
 }
 
 // ---------- /summary ----------
@@ -136,9 +198,9 @@ pub struct Summary {
     /// Translations the AI judge reviewed (a random share).
     judged: i64,
     avg_score: Option<f64>,
-    /// Translations step 2 had to redo.
-    fallbacks: i64,
-    fallback_pct: Option<f64>,
+    /// Files whose first translation failed a free check, of those that had the checks.
+    first_failed: i64,
+    first_failed_pct: Option<f64>,
     weak: i64,
     last_translation_at: Option<String>,
     score_buckets: Vec<ScoreBucket>,
@@ -173,21 +235,22 @@ async fn summary(State(state): State<AppState>, Query(q): Query<SummaryQuery>) -
 
         let sql = format!(
             "SELECT COUNT(*), COALESCE(SUM(substr(at, 1, 7) = ?1), 0), COUNT(score), AVG(score),
-                    COALESCE(SUM(step = 2), 0), COALESCE(SUM(weak), 0), MAX(at)
+                    COUNT(checks), COUNT(first_try), COALESCE(SUM(weak), 0), MAX(at)
              FROM translations WHERE {}",
             not_test()
         );
         #[allow(clippy::type_complexity)]
-        let (translations, translations_month, judged, avg_score, fallbacks, weak, last_translation_at): (
+        let (translations, translations_month, judged, avg_score, checked, first_failed, weak, last_translation_at): (
             i64,
             i64,
             i64,
             Option<f64>,
             i64,
             i64,
+            i64,
             Option<String>,
         ) = conn.query_row(&sql, [&month], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?))
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?))
         })?;
 
         let sql = format!(
@@ -211,9 +274,9 @@ async fn summary(State(state): State<AppState>, Query(q): Query<SummaryQuery>) -
             translations,
             translations_month,
             judged,
-            avg_score: avg_score.map(|s| (s * 10.0).round() / 10.0),
-            fallbacks,
-            fallback_pct: (translations > 0).then(|| (1000.0 * fallbacks as f64 / translations as f64).round() / 10.0),
+            avg_score: avg_score.map(round1),
+            first_failed,
+            first_failed_pct: pct(first_failed, checked),
             weak,
             last_translation_at,
             score_buckets,
@@ -322,8 +385,10 @@ pub struct TranslationsQuery {
     /// Exact show name.
     show: Option<String>,
     weak: Option<bool>,
-    /// 1 or 2.
-    step: Option<i64>,
+    /// The step a file started at, 1 or 2.
+    start: Option<i64>,
+    /// Whether the first translation failed a free check.
+    failed: Option<bool>,
     /// Text search in show, episode title and file name.
     q: Option<String>,
     #[param(inline)]
@@ -345,7 +410,12 @@ pub struct TranslationRow {
     season: Option<i64>,
     episode: Option<i64>,
     episode_title: Option<String>,
-    /// 1 = first model, 2 = fallback.
+    /// The language translated into, for example Dutch.
+    lang: String,
+    /// The step that made the first translation: 1 = the cheap model, 2 = the better one.
+    start: i64,
+    start_model: String,
+    /// The step that worked on it last.
     step: i64,
     model: String,
     lines: i64,
@@ -356,8 +426,8 @@ pub struct TranslationRow {
     seconds: Option<f64>,
     at: String,
     failed_checks: Vec<String>,
-    /// Checks step 1 failed, which started a repair.
-    step1_failed: Vec<String>,
+    /// Checks the first translation failed, which started a repair.
+    first_failed: Vec<String>,
     repair: Option<Repair>,
 }
 
@@ -370,7 +440,7 @@ pub struct TranslationPage {
 }
 
 const ROW_COLUMNS: &str = "id, show, show_kind, season, episode, episode_title, step, model, lines, score, weak,
-    eur + judge_eur, seconds, at, failed_checks, step1_failed, repair";
+    eur + judge_eur, seconds, at, failed_checks, first_failed, repair, lang, start, start_model";
 
 fn translation_row(r: &Row) -> rusqlite::Result<TranslationRow> {
     Ok(TranslationRow {
@@ -389,8 +459,11 @@ fn translation_row(r: &Row) -> rusqlite::Result<TranslationRow> {
         seconds: r.get(12)?,
         at: r.get(13)?,
         failed_checks: json_or_default(r.get(14)?),
-        step1_failed: json_or_default(r.get(15)?),
+        first_failed: json_or_default(r.get(15)?),
         repair: r.get::<_, Option<String>>(16)?.and_then(|t| serde_json::from_value(Value::String(t)).ok()),
+        lang: r.get(17)?,
+        start: r.get(18)?,
+        start_model: r.get(19)?,
     })
 }
 
@@ -416,9 +489,13 @@ async fn translations(
         filter += " AND weak = ?";
         args.push(i64::from(weak).into());
     }
-    if let Some(step) = q.step {
-        filter += " AND step = ?";
-        args.push(step.into());
+    if let Some(start) = q.start {
+        filter += " AND start = ?";
+        args.push(start.into());
+    }
+    if let Some(failed) = q.failed {
+        filter += " AND (first_try IS NOT NULL) = ?";
+        args.push(i64::from(failed).into());
     }
     if let Some(text) = q.q.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
         filter += " AND (show LIKE ? ESCAPE '\\' OR episode_title LIKE ? ESCAPE '\\' OR file LIKE ? ESCAPE '\\')";
@@ -462,7 +539,8 @@ pub struct TranslationDetail {
     judge_eur: f64,
     /// Share of lines per free check on the final translation, 0–1.
     checks: BTreeMap<String, f64>,
-    step1: Option<Step1>,
+    /// The first translation and its repair, only when it failed a free check.
+    first_try: Option<FirstTry>,
     problems: Vec<Problem>,
     history: Vec<Attempt>,
 }
@@ -479,24 +557,24 @@ async fn translation(
 ) -> Result<Json<TranslationDetail>, ApiError> {
     query(&state, move |conn| {
         let sql = format!(
-            "SELECT {ROW_COLUMNS}, path, file, models_used, missing, accuracy, fluency, judge_eur, checks, step1,
+            "SELECT {ROW_COLUMNS}, path, file, models_used, missing, accuracy, fluency, judge_eur, checks, first_try,
                     problems, history
              FROM translations WHERE id = ?1"
         );
         conn.query_row(&sql, [&id], |r| {
             Ok(TranslationDetail {
                 row: translation_row(r)?,
-                path: r.get(17)?,
-                file: r.get(18)?,
-                models_used: json_or_default(r.get(19)?),
-                missing: r.get(20)?,
-                accuracy: r.get(21)?,
-                fluency: r.get(22)?,
-                judge_eur: r.get(23)?,
-                checks: json_or_default(r.get(24)?),
-                step1: r.get::<_, Option<String>>(25)?.and_then(|t| serde_json::from_str(&t).ok()),
-                problems: json_or_default(r.get(26)?),
-                history: json_or_default(r.get(27)?),
+                path: r.get(20)?,
+                file: r.get(21)?,
+                models_used: json_or_default(r.get(22)?),
+                missing: r.get(23)?,
+                accuracy: r.get(24)?,
+                fluency: r.get(25)?,
+                judge_eur: r.get(26)?,
+                checks: json_or_default(r.get(27)?),
+                first_try: r.get::<_, Option<String>>(28)?.and_then(|t| serde_json::from_str(&t).ok()),
+                problems: json_or_default(r.get(29)?),
+                history: json_or_default(r.get(30)?),
             })
         })
         .optional()?
@@ -531,17 +609,26 @@ pub struct CheckWeek {
 #[derive(Serialize, ToSchema)]
 pub struct Checks {
     days: i64,
-    /// Translations that started at step 1 and went through the free checks.
+    /// Translations that went through the free checks.
     checked: i64,
-    /// Of those, how many failed a check and were repaired.
+    /// Of those, how many failed a check at first and were repaired.
     failed: i64,
     fail_pct: Option<f64>,
-    /// Still weak after step 2.
+    /// Still failing after every repair.
     still_weak: i64,
     by_check: Vec<CheckCount>,
     /// How the failures were repaired.
     by_repair: Vec<RepairCount>,
     by_week: Vec<CheckWeek>,
+    /// What the AI judge found in the share it reviewed, most common first.
+    by_problem: Vec<ProblemCount>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ProblemCount {
+    kind: String,
+    /// Translations with this kind of problem.
+    count: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -554,15 +641,11 @@ pub struct RepairCount {
 async fn checks(State(state): State<AppState>, Query(q): Query<ChecksQuery>) -> Result<Json<Checks>, ApiError> {
     let days = q.days.unwrap_or(30).clamp(1, 3650);
     query(&state, move |conn| {
-        // Same population as subtrans' luna_checks: entries made with the checks that started at step 1.
-        let window = format!(
-            "{} AND checks IS NOT NULL AND (step = 1 OR step1 IS NOT NULL)
-             AND at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-{days} days')",
-            not_test()
-        );
+        // Same population as subtrans' own figure: everything translated since the checks exist.
+        let window = format!("checks IS NOT NULL AND {}", since(days));
         let (checked, failed, still_weak): (i64, i64, i64) = conn.query_row(
             &format!(
-                "SELECT COUNT(*), COALESCE(SUM(step1 IS NOT NULL), 0), COALESCE(SUM(weak), 0)
+                "SELECT COUNT(*), COALESCE(SUM(first_try IS NOT NULL), 0), COALESCE(SUM(weak), 0)
                  FROM translations WHERE {window}"
             ),
             [],
@@ -570,7 +653,7 @@ async fn checks(State(state): State<AppState>, Query(q): Query<ChecksQuery>) -> 
         )?;
         let by_check = conn
             .prepare(&format!(
-                "SELECT j.value, COUNT(*) FROM translations t, json_each(t.step1_failed) j
+                "SELECT j.value, COUNT(*) FROM translations t, json_each(t.first_failed) j
                  WHERE {window} GROUP BY j.value ORDER BY COUNT(*) DESC, j.value"
             ))?
             .query_map([], |r| Ok(CheckCount { check: r.get(0)?, failed: r.get(1)? }))?
@@ -590,21 +673,92 @@ async fn checks(State(state): State<AppState>, Query(q): Query<ChecksQuery>) -> 
             .collect::<Result<_, _>>()?;
         let by_week = conn
             .prepare(&format!(
-                "SELECT strftime('%Y-W%W', at) AS week, COUNT(*), COALESCE(SUM(step1 IS NOT NULL), 0)
+                "SELECT strftime('%Y-W%W', at) AS week, COUNT(*), COALESCE(SUM(first_try IS NOT NULL), 0)
                  FROM translations WHERE {window} GROUP BY week ORDER BY week"
             ))?
             .query_map([], |r| Ok(CheckWeek { week: r.get(0)?, checked: r.get(1)?, failed: r.get(2)? }))?
+            .collect::<Result<_, _>>()?;
+        let by_problem = conn
+            .prepare(&format!(
+                "SELECT json_extract(j.value, '$.kind') AS kind, COUNT(DISTINCT t.id) FROM translations t, json_each(t.problems) j
+                 WHERE {window} AND kind != '' GROUP BY kind ORDER BY COUNT(DISTINCT t.id) DESC, kind"
+            ))?
+            .query_map([], |r| Ok(ProblemCount { kind: r.get(0)?, count: r.get(1)? }))?
             .collect::<Result<_, _>>()?;
         Ok(Checks {
             days,
             checked,
             failed,
-            fail_pct: (checked > 0).then(|| (1000.0 * failed as f64 / checked as f64).round() / 10.0),
+            fail_pct: pct(failed, checked),
             still_weak,
             by_check,
             by_repair,
             by_week,
+            by_problem,
         })
+    })
+    .await
+}
+
+/// SQL: translations of the last `days` days, without test runs.
+fn since(days: i64) -> String {
+    format!("{} AND at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime', '-{days} days')", not_test())
+}
+
+// ---------- /models ----------
+
+#[derive(Serialize, ToSchema)]
+pub struct ModelRow {
+    /// The step it started files at.
+    step: i64,
+    model: String,
+    /// Files it made the first translation of.
+    translations: i64,
+    avg_score: Option<f64>,
+    judged: i64,
+    /// Files that failed a free check at first, of those that had the checks.
+    failed: i64,
+    fail_pct: Option<f64>,
+    /// Files still failing after every repair.
+    weak: i64,
+    /// Judge and repairs included.
+    eur_per_file: f64,
+    sec_per_100_lines: Option<f64>,
+    last_at: String,
+}
+
+/// How the models do on real files, by the one that made the first translation.
+#[utoipa::path(get, path = "/api/models", params(ChecksQuery), responses((status = 200, body = Vec<ModelRow>)))]
+async fn models(State(state): State<AppState>, Query(q): Query<ChecksQuery>) -> Result<Json<Vec<ModelRow>>, ApiError> {
+    let days = q.days.unwrap_or(30).clamp(1, 3650);
+    query(&state, move |conn| {
+        let rows = conn
+            .prepare(&format!(
+                "SELECT start, start_model, COUNT(*), AVG(score), COUNT(score), COUNT(checks),
+                        SUM(first_try IS NOT NULL AND checks IS NOT NULL), SUM(weak), AVG(eur + judge_eur),
+                        100.0 * SUM(CASE WHEN lines > 0 THEN seconds END)
+                            / NULLIF(SUM(CASE WHEN seconds IS NOT NULL THEN lines END), 0), MAX(at)
+                 FROM translations WHERE {} GROUP BY start, start_model ORDER BY MAX(at) DESC",
+                since(days)
+            ))?
+            .query_map([], |r| {
+                let failed = r.get(6)?;
+                Ok(ModelRow {
+                    step: r.get(0)?,
+                    model: r.get(1)?,
+                    translations: r.get(2)?,
+                    avg_score: r.get::<_, Option<f64>>(3)?.map(round1),
+                    judged: r.get(4)?,
+                    failed,
+                    fail_pct: pct(failed, r.get(5)?),
+                    weak: r.get(7)?,
+                    eur_per_file: r.get(8)?,
+                    sec_per_100_lines: r.get::<_, Option<f64>>(9)?.map(round1),
+                    last_at: r.get(10)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(rows)
     })
     .await
 }
@@ -624,7 +778,8 @@ pub struct ShowRow {
     avg_score: Option<f64>,
     judged: i64,
     weak: i64,
-    fallbacks: i64,
+    /// Files whose first translation failed a free check.
+    first_failed: i64,
     last_at: String,
 }
 
@@ -634,7 +789,7 @@ async fn shows(State(state): State<AppState>) -> Result<Json<Vec<ShowRow>>, ApiE
         let sql = format!(
             "SELECT t.show, MIN(t.show_kind), COUNT(*), SUM(t.eur + t.judge_eur),
                     (SELECT COALESCE(SUM(c.eur), 0) FROM calls c WHERE c.show = t.show),
-                    AVG(t.score), COUNT(t.score), SUM(t.weak), SUM(t.step = 2), MAX(t.at)
+                    AVG(t.score), COUNT(t.score), SUM(t.weak), COUNT(t.first_try), MAX(t.at)
              FROM translations t WHERE t.{} GROUP BY t.show ORDER BY MAX(t.at) DESC",
             not_test()
         );
@@ -647,10 +802,10 @@ async fn shows(State(state): State<AppState>) -> Result<Json<Vec<ShowRow>>, ApiE
                     translations: r.get(2)?,
                     eur: r.get(3)?,
                     eur_spent: r.get(4)?,
-                    avg_score: r.get::<_, Option<f64>>(5)?.map(|s| (s * 10.0).round() / 10.0),
+                    avg_score: r.get::<_, Option<f64>>(5)?.map(round1),
                     judged: r.get(6)?,
                     weak: r.get(7)?,
-                    fallbacks: r.get(8)?,
+                    first_failed: r.get(8)?,
                     last_at: r.get(9)?,
                 })
             })?

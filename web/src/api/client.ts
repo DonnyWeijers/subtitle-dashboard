@@ -10,6 +10,10 @@ export const api = createClient<paths>({
 });
 
 type Schemas = components["schemas"];
+export type Status = Schemas["Status"];
+export type BenchRun = Schemas["BenchRun"];
+export type BenchRow = Schemas["BenchRow"];
+export type Difference = Schemas["Difference"];
 export type Summary = Schemas["Summary"];
 export type CostRow = Schemas["CostRow"];
 export type TranslationRow = Schemas["TranslationRow"];

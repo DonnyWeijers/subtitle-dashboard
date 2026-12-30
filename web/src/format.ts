@@ -62,14 +62,26 @@ export function check(name: string): string {
 }
 
 const REPAIRS: Record<Repair, string> = {
-  "step1-batches": "Batches redone, step 1",
-  "step2-batches": "Batches redone, step 2",
-  "step2-file": "Whole file, step 2",
+  "step1-batches": "Batches redone by step 1",
+  "step2-batches": "Batches redone by step 2",
+  "whole-file": "Whole file redone",
   unfixed: "Not fixed",
 };
 
 export function repair(value: Repair | null | undefined): string {
   return value ? REPAIRS[value] : "–";
+}
+
+/** 3.7 → +3,7 */
+export function signed(value: number | null | undefined, decimals = 1): string {
+  return value == null ? "–" : `${value > 0 ? "+" : ""}${number(value, decimals)}`;
+}
+
+/** 2026-10 → Oct 2026, optionally some months later. */
+export function month(key: string, later = 0): string {
+  const [y, m] = key.split("-").map(Number);
+  if (!y || !m) return key;
+  return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(new Date(y, m - 1 + later, 1));
 }
 
 /** Local YYYY-MM-DD, `days` ago. */

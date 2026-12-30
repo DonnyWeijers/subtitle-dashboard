@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Writes a fake but realistic subtrans data folder to example/ (costs.jsonl + state.json), for trying the
-dashboard locally. Made-up shows, nothing from a real library. Stdlib only.
+"""Writes a fake but realistic subtrans data folder to example/ (costs.jsonl, state.json, settings.json), for trying
+the dashboard locally. Made-up shows, nothing from a real library. Stdlib only.
 
 The data covers the last DAYS days up to today, so "this month" has data: run it again to move the dates.
-Same seed, same shape: the numbers follow what subtrans does: 100-line batches, step 1 first,
-~14% failing a free check and repaired (mostly by redoing batches with step 1), an AI judge on ~20%.
+Same seed, same shape: the numbers follow what subtrans does: 100-line batches, ~14% failing a free check and repaired
+(mostly by redoing batches), an AI judge on ~20%. For the last SWITCH days files start at step 2, the better model, until
+the month has cost BEST_FIRST_EUR; before that they always started at step 1 and step 2 was another model.
+
+example/bench/ holds the real results of the benchmark in llm-subtitle-translation; this script leaves it alone.
 
     python3 scripts/make-example-data.py [--days 75] [--out example]
 """
@@ -15,7 +18,11 @@ import random
 from pathlib import Path
 
 STEP1 = "openai/gpt-6-luna"
-STEP2 = "google/gemini-3.7-flash"
+STEP2 = "openai/gpt-6.2-sol"
+OLD_STEP2 = "google/gemini-3.7-flash"
+SWITCH = 40
+BEST_FIRST_EUR, EUR_PER_USD = 2.0, 0.86
+LIMITS = {"missing": 0.02, "untranslated": 0.03, "odd_length": 0.03, "shifted": 0.015}
 JUDGE = "anthropic/claude-sonnet-5.5"
 BATCH = 100
 CHECKS = ["missing", "untranslated", "odd_length", "shifted"]
@@ -43,16 +50,16 @@ def usd_step1(lines):
     return round(lines * random.uniform(9e-6, 1.6e-5), 7)
 
 
-def usd_step2(lines):
-    return round(lines * random.uniform(1.2e-4, 1.9e-4), 7)
+def usd_step2(lines, model=STEP2):
+    low, high = (2.0e-4, 2.8e-4) if model == STEP2 else (1.2e-4, 1.9e-4)
+    return round(lines * random.uniform(low, high), 7)
 
 
 def check_shares(fail=()):
     shares = {"missing": 0.0, "untranslated": round(random.uniform(0, 0.02), 4),
               "odd_length": round(random.uniform(0, 0.025), 4), "shifted": round(random.uniform(0, 0.012), 4)}
-    limits = {"missing": 0.02, "untranslated": 0.03, "odd_length": 0.03, "shifted": 0.015}
     for name in fail:
-        shares[name] = round(limits[name] * random.uniform(1.3, 4), 4)
+        shares[name] = round(LIMITS[name] * random.uniform(1.3, 4), 4)
     return shares
 
 
@@ -61,7 +68,7 @@ def main():
     ap.add_argument("--days", type=int, default=75)
     ap.add_argument("--out", default="example")
     args = ap.parse_args()
-    random.seed(48)
+    random.seed(72)
 
     now = dt.datetime.now().replace(microsecond=0)
     start = now - dt.timedelta(days=args.days)
@@ -79,13 +86,16 @@ def main():
         items.append(("movie", film, None, None, None))
     random.shuffle(items)
 
-    for i, (kind, show, season, ep, name) in enumerate(items):
+    planned = []
+    for i, item in enumerate(items):
         # first third in the first days (catching up), the rest spread out
         day = random.uniform(0, 4) if i < len(items) // 3 else random.uniform(4, args.days)
         t = start + dt.timedelta(days=day, hours=random.uniform(0, 14))
         if t > now:
             t = now - dt.timedelta(minutes=random.randint(5, 600))
-        t = t.replace(microsecond=0)  # subtrans logs whole seconds
+        planned.append((t.replace(microsecond=0), item))  # subtrans logs whole seconds
+
+    for t, (kind, show, season, ep, name) in sorted(planned, key=lambda p: p[0]):
         if kind == "series":
             label = f"{show} - S{season:02d}E{ep:02d} - {name}"
             file = f"{label}.en.srt"
@@ -99,39 +109,43 @@ def main():
         title = f"{label} · {file}"
         batches = -(-lines // BATCH)
 
-        usd, tier, models, step1 = 0.0, 1, {STEP1}, None
+        month = t.isoformat()[:7]
+        spent = EUR_PER_USD * sum(c["usd"] for c in calls if c["t"].startswith(month))
+        switched = t > now - dt.timedelta(days=SWITCH)
+        step2 = STEP2 if switched else OLD_STEP2
+        begin = 2 if switched and spent < BEST_FIRST_EUR else 1
+        model_of = {1: STEP1, 2: step2}
+
+        usd, tier, models, first = 0.0, begin, {model_of[begin]}, None
+
+        def call(step, size, seconds):
+            cost = usd_step1(size) if step == 1 else usd_step2(size, step2)
+            log(t + dt.timedelta(seconds=seconds), "translate", model_of[step], cost, title)
+            return cost
+
         for b in range(batches):
-            cost = usd_step1(min(BATCH, lines - b * BATCH))
-            usd += cost
-            log(t + dt.timedelta(seconds=4 * b), "translate", STEP1, cost, title)
+            usd += call(begin, min(BATCH, lines - b * BATCH), 4 * b)
         failed, final_fail = [], []
-        if random.random() < 0.14:  # step 1 fails a free check
+        if random.random() < (0.14 if begin == 1 else 0.07):  # the first translation fails a free check
             failed = random.choices(CHECKS, weights=[1, 1, 1, 8])[:1]
-            step1 = {"model": STEP1, "checks": check_shares(failed), "failed": failed, "redo": []}
-            route = random.choices(["step1", "step2", "file", "unfixed"], weights=[68, 12, 10, 10])[0]
-            bad = random.randint(1, 2)
-            passes = [(STEP1, "medium", bad)]
-            if route != "step1":
-                passes.append((STEP2, None, bad))
-            if route in ("file", "unfixed"):
-                passes.append((STEP2, None, "all"))
-            for n, (model, effort, count) in enumerate(passes):
+            first = {"model": model_of[begin], "checks": check_shares(failed), "failed": failed, "redo": []}
+            route = random.choices(["same", "other", "file", "unfixed"], weights=[68, 12, 10, 10])[0]
+            bad, other = random.randint(1, 2), 3 - begin
+            passes = [(begin, bad)] + [(other, bad)] * (route != "same") + [(other, "all")] * (route in ("file", "unfixed"))
+            for n, (step, count) in enumerate(passes):
                 last = n == len(passes) - 1
                 still = failed if not last or route == "unfixed" else []
-                for b in range(batches if count == "all" else count):
-                    cost = (usd_step2 if model == STEP2 else usd_step1)(BATCH)
-                    usd += cost
-                    log(t + dt.timedelta(seconds=60 + 20 * n + b), "translate", model, cost, title)
-                step1["redo"].append({"model": model, "effort": effort, "batches": count, "failed": still})
-                models.add(model)
-                if model == STEP2:
-                    tier = 2
+                usd += sum(call(step, BATCH, 60 + 20 * n + b) for b in range(batches if count == "all" else count))
+                first["redo"].append({"model": model_of[step], "effort": "medium" if step == 1 and count != "all" else None,
+                                      "batches": count, "failed": still})
+                models.add(model_of[step])
+                tier = step
             final_fail = failed if route == "unfixed" else []
 
         score = accuracy = fluency = None
         problems, judge_usd = [], 0.0
         if random.random() < 0.2:
-            score = max(40, min(97, round(random.gauss(82 if not final_fail else 62, 6))))
+            score = max(40, min(97, round(random.gauss(62 if final_fail else 86 if begin == 2 else 81, 6))))
             accuracy = max(40, min(99, score + random.randint(-4, 4)))
             fluency = max(40, min(99, score + random.randint(-5, 3)))
             problems = [{"line": random.randint(1, lines), "type": k, "note": note}
@@ -141,12 +155,14 @@ def main():
 
         at = (t + dt.timedelta(seconds=160)).isoformat()
         state[path] = {
-            "title": title, "tier": tier, "model": STEP2 if tier == 2 else STEP1, "models_used": sorted(models),
+            "title": title, "lang": "Dutch", "start": begin, "tier": tier, "model": model_of[tier],
+            "models_used": sorted(models),
             "lines": lines, "missing": random.randint(3, 20) if "missing" in final_fail else 0,
-            "checks": check_shares(final_fail), "failed_checks": final_fail, "step1": step1,
+            "checks": check_shares(final_fail), "failed_checks": final_fail,
+            "step1": first if begin == 1 else None, "step2": first if begin == 2 else None,
             "score": score, "accuracy": accuracy, "fluency": fluency, "problems": problems[:5],
             "weak": bool(final_fail), "usd": round(usd, 5), "judge_usd": judge_usd,
-            "seconds": round(20 + lines / 25 + (90 if step1 else 0)), "at": at,
+            "seconds": round(20 + lines / 25 + (90 if first else 0)), "at": at,
             "history": [{"tier": tier, "score": score, "failed": final_fail, "at": at}],
         }
 
@@ -160,6 +176,9 @@ def main():
         f.writelines(json.dumps(c) + "\n" for c in calls)
     with open(out / "state.json", "w") as f:
         json.dump(state, f, indent=1)
+    with open(out / "settings.json", "w") as f:
+        json.dump({"steps": {"1": STEP1, "2": STEP2}, "best_first_eur": BEST_FIRST_EUR, "limits": LIMITS, "judge": JUDGE,
+                   "judge_rate": 0.2, "threshold": 72}, f, indent=1)
     print(f"{out}: {len(calls)} calls, {len(state)} translations, {start:%Y-%m-%d} to {now:%Y-%m-%d}")
 
 

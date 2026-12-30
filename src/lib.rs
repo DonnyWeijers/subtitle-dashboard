@@ -1,12 +1,14 @@
 //! A dashboard for the costs and quality of subtrans, the subtitle translation service.
 
 pub mod api;
+pub mod bench;
 pub mod config;
 pub mod db;
 pub mod model;
+pub mod status;
 pub mod title;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use axum::Router;
@@ -20,6 +22,10 @@ use crate::db::Ingester;
 pub struct AppState {
     pub db: Arc<Mutex<Connection>>,
     pub ingester: Arc<Mutex<Ingester>>,
+    /// The benchmark's results, one JSON file per run.
+    pub bench_dir: PathBuf,
+    /// The most a month may cost, for the to-do list.
+    pub max_eur: Option<f64>,
 }
 
 impl AppState {
@@ -27,6 +33,8 @@ impl AppState {
         Ok(Self {
             db: Arc::new(Mutex::new(db::open()?)),
             ingester: Arc::new(Mutex::new(Ingester::new(data_dir.as_ref(), eur_per_usd))),
+            bench_dir: PathBuf::new(),
+            max_eur: None,
         })
     }
 

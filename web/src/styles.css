@@ -17,6 +17,11 @@
   --yellow: #ffd60a;
   --indigo: #5e5ce6;
   --grey: #8e8e93;
+  /* one per model family, checked for colour blindness */
+  --model-1: #0a84ff;
+  --model-2: #c98500;
+  --model-3: #bf5af2;
+  --model-4: #199e70;
   --radius: 12px;
   color-scheme: dark;
 }
@@ -40,6 +45,10 @@
   --yellow: #a05a00;
   --indigo: #3634a3;
   --grey: #8e8e93;
+  --model-1: #0a84ff;
+  --model-2: #a05a00;
+  --model-3: #8944ab;
+  --model-4: #12875a;
   --radius: 12px;
   color-scheme: light;
 }
@@ -158,6 +167,11 @@ main > p {
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
 
@@ -463,5 +477,125 @@ a.list-row:hover {
   th,
   td {
     padding: 6px;
+  }
+}
+
+.todo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.todo li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+}
+.todo .badge {
+  justify-self: start;
+  align-self: start;
+}
+.todo p {
+  margin: 2px 0 0;
+}
+
+.hero {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 650;
+}
+.hero .muted {
+  font-size: 15px;
+  font-weight: 400;
+}
+.meter {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}
+.meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+}
+.meter .expected {
+  background: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+.meter .spent {
+  background: var(--blue);
+}
+.meter .spent.warn {
+  background: var(--orange);
+}
+.meter .spent.bad {
+  background: var(--red);
+}
+.meter > .mark {
+  inset: -4px auto -4px auto;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text);
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 14px 0 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+
+.price {
+  display: inline-block;
+  margin-right: 14px;
+}
+.legend {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+details {
+  margin-top: 12px;
+}
+summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+details + *,
+.table-wrap + button {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .top-inner {
+    gap: 6px 20px;
+  }
+  .top nav {
+    order: 1;
+    width: 100%;
+    gap: 0;
+  }
+  .top nav a {
+    padding: 6px 5px;
+    font-size: 14px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

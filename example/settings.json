@@ -1,0 +1,16 @@
+{
+ "steps": {
+  "1": "openai/gpt-6-luna",
+  "2": "openai/gpt-6.2-sol"
+ },
+ "best_first_eur": 2.0,
+ "limits": {
+  "missing": 0.02,
+  "untranslated": 0.03,
+  "odd_length": 0.03,
+  "shifted": 0.015
+ },
+ "judge": "anthropic/claude-sonnet-5.5",
+ "judge_rate": 0.2,
+ "threshold": 72
+}

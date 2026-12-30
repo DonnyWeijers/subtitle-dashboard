@@ -5,6 +5,19 @@ import { api, unwrap, type CostsQuery, type TranslationsQuery } from "./client";
 // subtrans translates a few files an hour: polling once a minute is plenty.
 const live = { refetchInterval: 60_000 };
 
+export const useStatus = () =>
+  useQuery({ queryKey: ["status"], queryFn: () => unwrap(api.GET("/api/status")), ...live });
+
+export const useModels = (days: number) =>
+  useQuery({
+    queryKey: ["models", days],
+    queryFn: () => unwrap(api.GET("/api/models", { params: { query: { days } } })),
+    ...live,
+  });
+
+export const useBenchmarks = () =>
+  useQuery({ queryKey: ["benchmarks"], queryFn: () => unwrap(api.GET("/api/benchmarks")) });
+
 export const useSummary = (month?: string) =>
   useQuery({
     queryKey: ["summary", month],

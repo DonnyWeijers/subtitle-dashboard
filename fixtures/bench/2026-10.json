@@ -1,0 +1,95 @@
+{
+ "run": "2026-10",
+ "usd": 10.0,
+ "judges": [
+  "a/judge",
+  "b/judge"
+ ],
+ "third_judge": null,
+ "warnings": [
+  "OpenRouter stops serving google/gemini-3.7-flash on 2027-01-28"
+ ],
+ "models": [
+  {
+   "model": "a/cheap@low",
+   "judges": null,
+   "judges_round1": null,
+   "first_look": null,
+   "eur_per_episode": 0.01,
+   "judged_passages": 0,
+   "passages": 8,
+   "failed": 0,
+   "against": {},
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "google/gemini-3.7-flash",
+   "judges": 78.0,
+   "judges_round1": 78.5,
+   "first_look": null,
+   "eur_per_episode": 0.1,
+   "judged_passages": 8,
+   "passages": 8,
+   "failed": 0,
+   "against": {
+    "1": null
+   },
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "a/looked@low",
+   "judges": null,
+   "judges_round1": null,
+   "first_look": 70.0,
+   "eur_per_episode": 0.02,
+   "judged_passages": 0,
+   "passages": 8,
+   "failed": 0,
+   "against": {},
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "b/best@low",
+   "judges": 84.0,
+   "judges_round1": 83.0,
+   "first_look": null,
+   "eur_per_episode": 0.2,
+   "judged_passages": 8,
+   "passages": 8,
+   "failed": 0,
+   "against": {
+    "1": {
+     "passages": 8,
+     "diff": 4.0,
+     "low": 1.0,
+     "high": 7.0
+    }
+   },
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "openai/gpt-6-luna@low",
+   "judges": 79.5,
+   "judges_round1": 78.0,
+   "first_look": null,
+   "eur_per_episode": 0.008,
+   "judged_passages": 8,
+   "passages": 8,
+   "failed": 0,
+   "against": {},
+   "shifted": 0,
+   "in_use": false
+  },
+  {
+   "model": "human",
+   "judges": 67.5,
+   "judged_passages": 8,
+   "judges_round1": 67.5,
+   "against": {}
+  }
+ ]
+}

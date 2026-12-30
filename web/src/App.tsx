@@ -1,8 +1,9 @@
-import { NavLink, Route, Routes } from "react-router";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 
-import { Checks } from "./pages/Checks";
+import { Benchmarks } from "./pages/Benchmarks";
 import { Detail } from "./pages/Detail";
 import { Overview } from "./pages/Overview";
+import { Quality } from "./pages/Quality";
 import { Shows } from "./pages/Shows";
 import { Translations } from "./pages/Translations";
 import { useTheme } from "./theme";
@@ -10,8 +11,9 @@ import { useTheme } from "./theme";
 const NAV = [
   ["/", "Overview"],
   ["/translations", "Translations"],
-  ["/checks", "Checks"],
+  ["/quality", "Quality"],
   ["/shows", "Shows"],
+  ["/benchmarks", "Benchmarks"],
 ] as const;
 
 export function App() {
@@ -38,8 +40,10 @@ export function App() {
           <Route path="/" element={<Overview />} />
           <Route path="/translations" element={<Translations />} />
           <Route path="/translations/:id" element={<Detail />} />
-          <Route path="/checks" element={<Checks />} />
+          <Route path="/quality" element={<Quality />} />
+          <Route path="/checks" element={<Navigate to="/quality" replace />} />
           <Route path="/shows" element={<Shows />} />
+          <Route path="/benchmarks" element={<Benchmarks />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />
         </Routes>
       </main>

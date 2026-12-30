@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
 
-use crate::model::{Attempt, Problem, Step1, null_default};
+use crate::model::{Attempt, FirstTry, Problem, null_default};
 use crate::title::{self, ShowKind};
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -50,7 +50,10 @@ CREATE TABLE translations (
     episode       INTEGER,
     episode_title TEXT,
     file          TEXT,
-    step          INTEGER NOT NULL,  -- 1 = first model, 2 = fallback
+    lang          TEXT NOT NULL,     -- the language translated into
+    start         INTEGER NOT NULL,  -- the step that made the first translation: 1 = cheap model, 2 = better model
+    start_model   TEXT NOT NULL,
+    step          INTEGER NOT NULL,  -- the step that worked on it last
     model         TEXT NOT NULL,
     models_used   TEXT NOT NULL,     -- JSON array
     lines         INTEGER NOT NULL,
@@ -65,9 +68,9 @@ CREATE TABLE translations (
     at            TEXT NOT NULL,
     checks        TEXT,              -- JSON object, check -> share of lines
     failed_checks TEXT NOT NULL,     -- JSON array
-    step1         TEXT,              -- JSON object (Step1), only when step 1 failed a check
-    step1_failed  TEXT NOT NULL,     -- JSON array
-    repair        TEXT,              -- Repair, only when step 1 failed a check
+    first_try     TEXT,              -- JSON object (FirstTry), only when the first translation failed a check
+    first_failed  TEXT NOT NULL,     -- JSON array
+    repair        TEXT,              -- Repair, only when the first translation failed a check
     problems      TEXT NOT NULL,     -- JSON array (Problem)
     history       TEXT NOT NULL      -- JSON array (Attempt)
 );
@@ -109,6 +112,7 @@ pub struct Ingester {
     costs_offset: u64,
     state_seen: Option<(SystemTime, u64)>,
     pub status: IngestStatus,
+    pub settings: Settings,
 }
 
 #[derive(Deserialize)]
@@ -154,20 +158,54 @@ struct StateEntry {
     checks: Option<Value>,
     #[serde(default, deserialize_with = "null_default")]
     failed_checks: Vec<String>,
+    lang: Option<String>,
+    start: Option<i64>,
+    /// The first translation when it failed a check, under the step that made it.
     step1: Option<Value>,
+    step2: Option<Value>,
+}
+
+/// subtrans' own settings (settings.json), rewritten when it starts.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Settings {
+    /// Step -> model.
+    #[serde(default)]
+    pub steps: BTreeMap<String, String>,
+    /// Files start at step 2 until the month has cost this much; 0 = always at step 1.
+    #[serde(default)]
+    pub best_first_eur: f64,
+    /// A judged score below this is a poor translation.
+    pub threshold: Option<f64>,
 }
 
 impl Ingester {
     pub fn new(dir: impl Into<PathBuf>, eur_per_usd: f64) -> Self {
-        Self { dir: dir.into(), eur_per_usd, costs_offset: 0, state_seen: None, status: IngestStatus::default() }
+        Self {
+            dir: dir.into(),
+            eur_per_usd,
+            costs_offset: 0,
+            state_seen: None,
+            status: IngestStatus::default(),
+            settings: Settings::default(),
+        }
     }
 
     pub fn dir(&self) -> &Path {
         &self.dir
     }
 
+    pub fn eur_per_usd(&self) -> f64 {
+        self.eur_per_usd
+    }
+
     /// Reads whatever changed. Errors are kept in `status` as well as returned.
     pub fn run(&mut self, conn: &mut Connection) -> Result<(), Error> {
+        // Missing with an older subtrans, unreadable while it is written: keep what we have.
+        if let Some(settings) =
+            fs::read(self.dir.join("settings.json")).ok().and_then(|text| serde_json::from_slice(&text).ok())
+        {
+            self.settings = settings;
+        }
         let result = self.ingest_costs(conn).and_then(|()| self.ingest_state(conn));
         self.status.calls = conn.query_row("SELECT COUNT(*) FROM calls", [], |r| r.get(0))?;
         self.status.translations = conn.query_row("SELECT COUNT(*) FROM translations", [], |r| r.get(0))?;
@@ -261,11 +299,11 @@ impl Ingester {
         tx.execute("DELETE FROM translations", [])?;
         {
             let mut insert = tx.prepare(
-                "INSERT INTO translations (id, path, show, show_kind, season, episode, episode_title, file, step, model,
-                     models_used, lines, missing, score, accuracy, fluency, weak, eur, judge_eur, seconds, at, checks,
-                     failed_checks, step1, step1_failed, repair, problems, history)
+                "INSERT INTO translations (id, path, show, show_kind, season, episode, episode_title, file, lang, start,
+                     start_model, step, model, models_used, lines, missing, score, accuracy, fluency, weak, eur,
+                     judge_eur, seconds, at, checks, failed_checks, first_try, first_failed, repair, problems, history)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21,
-                     ?22, ?23, ?24, ?25, ?26, ?27, ?28)",
+                     ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)",
             )?;
             for (path, value) in entries {
                 let entry: StateEntry = match serde_json::from_value(value) {
@@ -277,14 +315,22 @@ impl Ingester {
                     }
                 };
                 let parsed = title::parse_with_path(&path, &entry.title);
-                let step1: Option<Step1> = entry.step1.and_then(|v| serde_json::from_value(v).ok());
+                let read = |v: Option<Value>| v.and_then(|v| serde_json::from_value::<FirstTry>(v).ok());
+                let (failed_1, failed_2) = (read(entry.step1), read(entry.step2));
+                // Before `start` existed a file started at step 1, unless it was sent to step 2 by hand.
+                let start = entry.start.unwrap_or(match (&failed_1, entry.tier) {
+                    (None, 2) => 2,
+                    _ => 1,
+                });
+                let first = failed_1.or(failed_2);
+                let start_model = first.as_ref().and_then(|f| f.model.clone()).unwrap_or_else(|| entry.model.clone());
                 let checks: Option<BTreeMap<String, f64>> = entry.checks.and_then(|v| serde_json::from_value(v).ok());
                 let problems: Vec<Problem> =
                     entry.problems.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect();
                 let history: Vec<Attempt> =
                     entry.history.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect();
-                let step1_failed = step1.as_ref().map(|s| s.failed.clone()).unwrap_or_default();
-                let repair = step1.as_ref().map(|s| s.repair(&entry.failed_checks).as_str());
+                let first_failed = first.as_ref().map(|f| f.failed.clone()).unwrap_or_default();
+                let repair = first.as_ref().map(|f| f.repair(start, &entry.failed_checks).as_str());
 
                 insert.execute(params![
                     stable_id(&path),
@@ -295,6 +341,9 @@ impl Ingester {
                     parsed.episode,
                     parsed.episode_title,
                     parsed.file,
+                    entry.lang.as_deref().unwrap_or("Dutch"),
+                    start,
+                    start_model,
                     entry.tier,
                     entry.model,
                     serde_json::to_string(&entry.models_used)?,
@@ -310,8 +359,8 @@ impl Ingester {
                     entry.at,
                     checks.map(|c| serde_json::to_string(&c)).transpose()?,
                     serde_json::to_string(&entry.failed_checks)?,
-                    step1.map(|s| serde_json::to_string(&s)).transpose()?,
-                    serde_json::to_string(&step1_failed)?,
+                    first.map(|f| serde_json::to_string(&f)).transpose()?,
+                    serde_json::to_string(&first_failed)?,
                     repair,
                     serde_json::to_string(&problems)?,
                     serde_json::to_string(&history)?,

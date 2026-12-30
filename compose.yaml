@@ -10,9 +10,12 @@ services:
     environment:
       - TZ=${TZ:-Europe/Amsterdam} # subtrans writes local time
       - EUR_PER_USD=${EUR_PER_USD:-0.86} # same rate as subtrans
+      - MAX_EUR=${MAX_EUR:-5} # the most a month may cost
     volumes:
       # subtrans' data folder, read-only: the dashboard never writes to it
       - ${SUBTRANS_DATA:-./example}:/data:ro
+      # the benchmark's results: bench/results in a clone of llm-subtitle-translation
+      - ${BENCH_RESULTS:-./example/bench}:/bench:ro
     ports:
       - "${BIND:-127.0.0.1}:${PORT:-8795}:8080"
     read_only: true

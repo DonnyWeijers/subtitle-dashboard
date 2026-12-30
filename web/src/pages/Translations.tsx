@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { TranslationsQuery } from "../api/client";
 import { useShows, useTranslations } from "../api/queries";
-import { Badge, Card, Load, RepairBadge, StepBadge, scoreTone } from "../components/ui";
+import { Badge, Card, Load, RepairBadge, StartBadge, scoreTone } from "../components/ui";
 import { check, dateTime, episode, euro, number } from "../format";
 
 type Sort = NonNullable<TranslationsQuery["sort"]>;
@@ -16,7 +16,8 @@ function useFilters() {
     show: params.get("show") || undefined,
     q: params.get("q") || undefined,
     weak: params.get("weak") === "true" ? true : undefined,
-    step: params.get("step") ? Number(params.get("step")) : undefined,
+    failed: params.get("failed") === "true" ? true : undefined,
+    start: params.get("start") ? Number(params.get("start")) : undefined,
     sort: (params.get("sort") as Sort | null) ?? undefined,
     order: params.get("order") === "asc" ? "asc" : params.get("order") === "desc" ? "desc" : undefined,
     page: Number(params.get("page") ?? 1) || 1,
@@ -81,14 +82,22 @@ export function Translations() {
           ))}
         </select>
         <select
-          value={query.step ?? ""}
-          onChange={(e) => set({ step: e.target.value || undefined })}
-          aria-label="Step"
+          value={query.start ?? ""}
+          onChange={(e) => set({ start: e.target.value || undefined })}
+          aria-label="Started at"
         >
-          <option value="">Both steps</option>
-          <option value="1">Step 1</option>
-          <option value="2">Step 2</option>
+          <option value="">Started at either step</option>
+          <option value="1">Started at step 1</option>
+          <option value="2">Started at step 2</option>
         </select>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={query.failed === true}
+            onChange={(e) => set({ failed: e.target.checked ? "true" : undefined })}
+          />
+          Failed at first
+        </label>
         <label className="toggle">
           <input
             type="checkbox"
@@ -112,7 +121,7 @@ export function Translations() {
                     <th>
                       <button onClick={() => sortBy("show")}>Show{arrow("show")}</button>
                     </th>
-                    <th className="hide-sm">Step</th>
+                    <th className="hide-sm">Model</th>
                     <th className="hide-sm">Checks</th>
                     <th className="num">
                       <button onClick={() => sortBy("score")}>Score{arrow("score")}</button>
@@ -132,22 +141,23 @@ export function Translations() {
                         </Link>{" "}
                         <span className="muted">
                           {episode(t)} {t.episode_title}
-                        </span>
+                        </span>{" "}
+                        {t.lang !== "Dutch" && <Badge>{t.lang}</Badge>}
                         <span className="tags show-sm">
                           <span className="muted small">{dateTime(t.at)}</span>
-                          {t.step === 2 && <StepBadge step={t.step} />}
-                          {t.weak && <Badge tone="bad">weak</Badge>}
+                          <StartBadge row={t} />
+                          {t.weak && t.repair !== "unfixed" && <Badge tone="bad">weak</Badge>}
                           <RepairBadge value={t.repair} />
                         </span>
                       </td>
                       <td className="hide-sm">
-                        <StepBadge step={t.step} />
+                        <StartBadge row={t} />
                       </td>
                       <td className="hide-sm">
                         <span className="tags">
-                          {t.weak && <Badge tone="bad">weak</Badge>}
+                          {t.weak && t.repair !== "unfixed" && <Badge tone="bad">weak</Badge>}
                           <RepairBadge value={t.repair} />
-                          {t.step1_failed.map((c) => (
+                          {t.first_failed.map((c) => (
                             <span key={c} className="muted small">
                               {check(c)}
                             </span>
