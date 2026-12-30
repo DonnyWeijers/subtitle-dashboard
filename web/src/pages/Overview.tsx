@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 
 import type { CostRow, Status, Summary } from "../api/client";
 import { useCosts, useStatus, useSummary, useTranslations } from "../api/queries";
-import { Badge, Card, Kpi, Load, RepairBadge, StartBadge, modelColor, scoreTone } from "../components/ui";
+import { Card, Kpi, Load, RepairBadge, StartBadge, TodoList, modelColor, scoreTone } from "../components/ui";
 import { dateTime, dayRange, daysAgo, episode, euro, isoDay, model, month, number, percent, shortDate } from "../format";
 
 const DAYS = 30;
@@ -18,7 +18,7 @@ export function Overview() {
     <>
       <div className="grid-2">
         <Card title="To do">
-          <Load query={status}>{(s) => <Todo s={s} />}</Load>
+          <Load query={status}>{(s) => <TodoList items={s.todo} />}</Load>
         </Card>
         <Card title="Budget this month">
           <Load query={status}>{(s) => <Budget s={s} />}</Load>
@@ -58,25 +58,6 @@ export function Overview() {
         </Load>
       </Card>
     </>
-  );
-}
-
-const LEVELS = { bad: "Fix", warn: "Look at", info: "Know" } as const;
-
-function Todo({ s }: { s: Status }) {
-  if (s.todo.length === 0) return <p>Nothing needs attention.</p>;
-  return (
-    <ul className="todo">
-      {s.todo.map((t) => (
-        <li key={t.title}>
-          <Badge tone={t.level === "info" ? "neutral" : t.level}>{LEVELS[t.level]}</Badge>
-          <div>
-            {t.link ? <Link to={t.link}>{t.title}</Link> : <strong>{t.title}</strong>}
-            <p className="muted small">{t.detail}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }
 

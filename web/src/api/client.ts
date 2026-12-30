@@ -21,6 +21,8 @@ export type TranslationPage = Schemas["TranslationPage"];
 export type TranslationDetail = Schemas["TranslationDetail"];
 export type Checks = Schemas["Checks"];
 export type ShowRow = Schemas["ShowRow"];
+export type Recommendations = Schemas["Recommendations"];
+export type Todo = Schemas["Todo"];
 export type Repair = Schemas["Repair"];
 
 export type CostsQuery = NonNullable<paths["/api/costs"]["get"]["parameters"]["query"]>;

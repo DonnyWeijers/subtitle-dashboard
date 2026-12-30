@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "subtitle-dashboard",
-    "description": "Costs and quality of the subtitle translation service (subtrans). All amounts in euros.",
+    "description": "Costs and quality of the subtitle translation service (subtrans) and the watch recommendations. All amounts in euros.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -163,6 +163,32 @@
                   "items": {
                     "$ref": "#/components/schemas/ModelRow"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommendations": {
+      "get": {
+        "tags": [],
+        "summary": "`null` without a report: the recommender isn't used here.",
+        "operationId": "recommendations",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Recommendations"
+                    }
+                  ]
                 }
               }
             }
@@ -421,6 +447,46 @@
               "integer",
               "null"
             ],
+            "format": "int64"
+          }
+        }
+      },
+      "Backtest": {
+        "type": "object",
+        "description": "The history replayed at an earlier date: which share of the top 12 was watched afterwards (0-1).",
+        "required": [
+          "date",
+          "person",
+          "watched",
+          "hits12",
+          "popular12"
+        ],
+        "properties": {
+          "candidates": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of the titles watched afterwards that was a candidate at all."
+          },
+          "date": {
+            "type": "string"
+          },
+          "hits12": {
+            "type": "number",
+            "format": "double"
+          },
+          "person": {
+            "type": "string"
+          },
+          "popular12": {
+            "type": "number",
+            "format": "double",
+            "description": "The same for a list of popular titles."
+          },
+          "watched": {
+            "type": "integer",
             "format": "int64"
           }
         }
@@ -892,6 +958,68 @@
           }
         }
       },
+      "Person": {
+        "type": "object",
+        "required": [
+          "name",
+          "taps",
+          "nope",
+          "tips",
+          "used",
+          "chosen",
+          "seen_before"
+        ],
+        "properties": {
+          "chosen": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "known_titles": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "last_export": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_play": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nope": {
+            "type": "integer",
+            "format": "int64",
+            "description": "\"Not for me\" in the last 8 weeks."
+          },
+          "seen_before": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taps": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Taps on the page in the last 8 weeks."
+          },
+          "tips": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Problem": {
         "type": "object",
         "description": "One issue the AI judge found in a translation.",
@@ -930,6 +1058,241 @@
           },
           "kind": {
             "type": "string"
+          }
+        }
+      },
+      "RecBench": {
+        "type": "object",
+        "required": [
+          "date",
+          "eur",
+          "rows"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "eur": {
+            "type": "number",
+            "format": "double"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecBenchRow"
+            },
+            "description": "Most hidden titles found first."
+          }
+        }
+      },
+      "RecBenchRow": {
+        "type": "object",
+        "required": [
+          "model",
+          "jobs"
+        ],
+        "properties": {
+          "eur_reasons": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "eur_titles": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "hidden": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Watched titles that were hidden from the model and that it named."
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The jobs this setting has now: `titles`, `reasons`."
+          },
+          "later": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Titles watched after the cut in the history."
+          },
+          "model": {
+            "type": "string"
+          },
+          "pick": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Hits in the top 12 it picked from the candidates."
+          },
+          "real": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Titles people requested or played later."
+          },
+          "reasons": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The judge's score for its reasons, 0-100."
+          }
+        }
+      },
+      "RecCost": {
+        "type": "object",
+        "required": [
+          "key",
+          "model",
+          "eur",
+          "calls"
+        ],
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eur": {
+            "type": "number",
+            "format": "double"
+          },
+          "key": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          }
+        }
+      },
+      "Recommendations": {
+        "type": "object",
+        "required": [
+          "generated",
+          "models",
+          "eur_month",
+          "eur_total",
+          "tips",
+          "used",
+          "chosen",
+          "seen_before",
+          "costs",
+          "rows",
+          "weeks",
+          "people",
+          "backtests",
+          "benchmarks",
+          "todo"
+        ],
+        "properties": {
+          "backtests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Backtest"
+            }
+          },
+          "benchmarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecBench"
+            },
+            "description": "Newest first."
+          },
+          "chosen": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Titles people chose themselves, and how many had been on their page by then."
+          },
+          "costs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecCost"
+            },
+            "description": "Per month and model, oldest first."
+          },
+          "eur_month": {
+            "type": "number",
+            "format": "double",
+            "description": "The current month."
+          },
+          "eur_total": {
+            "type": "number",
+            "format": "double"
+          },
+          "generated": {
+            "type": "string"
+          },
+          "last_run": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "models": {
+            "type": "object",
+            "description": "Job (`titles`, `reasons`) -> `model@effort`.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowUse"
+            },
+            "description": "Most used first."
+          },
+          "seen_before": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tips": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Different personal tips since the first week, and those requested or played afterwards."
+          },
+          "todo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Todo"
+            }
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            }
           }
         }
       },
@@ -992,6 +1355,42 @@
           },
           "repair": {
             "$ref": "#/components/schemas/Repair"
+          }
+        }
+      },
+      "RowUse": {
+        "type": "object",
+        "required": [
+          "row",
+          "label",
+          "personal",
+          "tips",
+          "used"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "row": {
+            "type": "string"
+          },
+          "tips": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -1546,6 +1945,30 @@
           },
           "weak": {
             "type": "boolean"
+          }
+        }
+      },
+      "Week": {
+        "type": "object",
+        "description": "The personal rows of everyone together.",
+        "required": [
+          "week",
+          "new",
+          "repeated"
+        ],
+        "properties": {
+          "new": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Shown to someone for the first time."
+          },
+          "repeated": {
+            "type": "integer",
+            "format": "int64",
+            "description": "On the page before."
+          },
+          "week": {
+            "type": "string"
           }
         }
       }

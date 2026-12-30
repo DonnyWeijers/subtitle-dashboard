@@ -35,7 +35,9 @@ async fn main() -> ExitCode {
     };
 
     let state = match AppState::new(&config.data_dir, config.eur_per_usd) {
-        Ok(state) => AppState { bench_dir: config.bench_dir, max_eur: config.max_eur, ..state },
+        Ok(state) => {
+            AppState { bench_dir: config.bench_dir, recs_dir: config.recs_dir, max_eur: config.max_eur, ..state }
+        }
         Err(e) => {
             tracing::error!("can't open the database: {e}");
             return ExitCode::FAILURE;

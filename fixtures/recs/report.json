@@ -1,0 +1,141 @@
+{
+ "generated": "2026-10-12T06:45:00",
+ "last_run": "2026-10-11T07:20",
+ "errors": [],
+ "models": {
+  "titles": "a/cheap@high",
+  "reasons": "b/good@low"
+ },
+ "rows": [
+  {
+   "row": "series",
+   "label": "Series",
+   "personal": true
+  },
+  {
+   "row": "new",
+   "label": "New in the library",
+   "personal": false
+  },
+  {
+   "row": "films",
+   "label": "Films",
+   "personal": true
+  }
+ ],
+ "people": [
+  {
+   "name": "ann",
+   "known_titles": 300,
+   "last_export": "2026-10-01",
+   "last_play": "2026-10-10",
+   "taps": 4,
+   "nope": 1,
+   "chosen": {
+    "total": 5,
+    "seen_before": 2
+   }
+  },
+  {
+   "name": "bob",
+   "known_titles": 3,
+   "last_export": null,
+   "last_play": null,
+   "taps": 0,
+   "nope": 0,
+   "chosen": {
+    "total": 1,
+    "seen_before": 0
+   }
+  }
+ ],
+ "weeks": [
+  {
+   "person": "ann",
+   "week": "2026-10-04",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "ann",
+   "week": "2026-10-11",
+   "row": "series",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "bob",
+   "week": "2026-10-11",
+   "row": "series",
+   "shown": 10,
+   "first": 10,
+   "used": 0
+  },
+  {
+   "person": "ann",
+   "week": "2026-10-11",
+   "row": "new",
+   "shown": 8,
+   "first": 8,
+   "used": 2
+  }
+ ],
+ "costs": [
+  {
+   "month": "2026-09",
+   "model": "a/cheap",
+   "usd": 0.1,
+   "calls": 7
+  },
+  {
+   "month": "2026-10",
+   "model": "a/cheap",
+   "usd": 0.2,
+   "calls": 9
+  }
+ ],
+ "backtests": [
+  {
+   "date": "2026-10-11",
+   "person": "ann",
+   "watched": 60,
+   "hits12": 0.25,
+   "popular12": 0.0,
+   "candidates": 0.17
+  }
+ ],
+ "benchmarks": [
+  {
+   "date": "2026-10-01",
+   "usd": 2.0,
+   "results": {
+    "b/good@low": {
+     "hidden": {
+      "cases": 6,
+      "hits": 20,
+      "hits12": 9,
+      "usd_per_call": 0.03
+     },
+     "pick": {
+      "hits12": 7
+     },
+     "reasons": {
+      "judge": 81.5,
+      "usd_per_call": 0.01
+     }
+    },
+    "a/cheap@high": {
+     "hidden": {
+      "cases": 6,
+      "hits": 31,
+      "hits12": 12,
+      "usd_per_call": 0.004
+     }
+    }
+   }
+  }
+ ]
+}

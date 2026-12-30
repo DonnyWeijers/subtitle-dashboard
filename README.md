@@ -1,7 +1,8 @@
 # subtitle-dashboard
 
-A dashboard for the costs, the quality and the choice of models of my [subtitle translation service](https://github.com/DonnyWeijers/llm-subtitle-translation)
-(subtrans), which translates missing Dutch subtitles with LLMs on my homelab.
+A dashboard for the costs, the quality and the choice of models of two LLM services on my homelab:
+[subtrans](https://github.com/DonnyWeijers/llm-subtitle-translation), which translates missing Dutch subtitles, and the
+[watch recommendations](https://github.com/DonnyWeijers/llm-watch-recommender).
 
 | Page | Answers |
 |---|---|
@@ -10,6 +11,7 @@ A dashboard for the costs, the quality and the choice of models of my [subtitle 
 | Quality | How often does a translation fail, on which check, how was it repaired, and which model does best on real files? |
 | Shows | Which show costs the most, scores lowest or fails most? |
 | Benchmarks | Are the models in use still the right ones for the money? Every run of the benchmark side by side |
+| Tips | Does anyone use the recommendations, which row works, who needs a new export, which model names the best titles? |
 
 - **Rust** API (axum + SQLite) that reads subtrans' own log files
 - **React + TypeScript** frontend, with types generated from the API's OpenAPI spec
@@ -44,7 +46,7 @@ Needs [Rust](https://rustup.rs) (stable) and [Node.js](https://nodejs.org) 24.
 git clone https://github.com/DonnyWeijers/subtitle-dashboard.git
 cd subtitle-dashboard
 cd web && npm ci && npm run build && cd ..   # build the frontend into web/dist
-DATA_DIR=example BENCH_DIR=example/bench MAX_EUR=5 cargo run --release         # API and frontend on http://localhost:8080
+DATA_DIR=example BENCH_DIR=example/bench RECS_DIR=example/recs MAX_EUR=5 cargo run --release         # API and frontend on http://localhost:8080
 ```
 
 ### Option 3: development, with hot reload
@@ -52,7 +54,7 @@ DATA_DIR=example BENCH_DIR=example/bench MAX_EUR=5 cargo run --release         #
 Two terminals:
 
 ```sh
-DATA_DIR=example BENCH_DIR=example/bench MAX_EUR=5 cargo run           # 1: API on http://localhost:8080
+DATA_DIR=example BENCH_DIR=example/bench RECS_DIR=example/recs MAX_EUR=5 cargo run           # 1: API on http://localhost:8080
 cd web && npm ci && npm run dev      # 2: frontend on http://localhost:5173, /api proxied to :8080
 ```
 
@@ -70,7 +72,11 @@ packages) writes it again with dates up to today; the numbers stay the same (fix
 ![Benchmarks: score against price, the two runs side by side and the ranking](docs/screenshots/benchmarks.png)
 
 <details>
-<summary>More screenshots: quality, translations, detail, phone</summary>
+<summary>More screenshots: tips, quality, translations, detail, phone</summary>
+
+**Tips**: use per row and per person, new against repeated tips, the backtest and the model comparison
+
+![Tips page](docs/screenshots/recommendations.png)
 
 **Quality**: which check fails, how it was repaired, what the judge found, and every model on real files
 
@@ -175,6 +181,25 @@ does, and if it still fails, the other step redoes the whole file.
 repository. A new file shows up without a restart. *Then and now* uses only the passages and judges that every run shares.
 "Step 1 now" and "step 2 now" come from subtrans' `settings.json`, so they follow a change of model.
 
+### Recommendations
+
+`RECS_DIR` holds `report.json`, which the recommender's daily job writes. It has counts per person, row and week, the costs,
+the backtests and the model benchmarks, and no titles. `example/recs/report.json` shows the format. Without the file the
+page says so, and the rest of the dashboard works as before.
+
+A tip counts in the week someone first saw it, and as used when they requested or played it from then on. These items go on
+the to-do list:
+
+| Item | When |
+|---|---|
+| The last run failed, or is not from this week | An error in the report, or a run older than 8 days |
+| The numbers are old | The report is older than 2 days |
+| Viewing history is old | A person's last export is older than 90 days |
+| No tip used from a row | A personal row with at least 100 tips and none used |
+| No tap on their page | A person without a tap in 8 weeks |
+| Few known titles | A person with fewer than 10 |
+| Choices that were never suggested | Under 30% of at least 10 titles people chose had been on their page |
+
 ## Performance
 
 Measured with v0.1.4 on the homelab (Intel i5-13500), release build, against subtrans' real data (150 translations, 1,970 calls)
@@ -212,6 +237,7 @@ refetch every 60 s, and when the browser tab gets focus again.
 | `GET /api/checks?days=30` | The free checks, the repairs and what the judge found |
 | `GET /api/models?days=30` | Every model on real files: score, failures, price, speed |
 | `GET /api/benchmarks` | Every benchmark run, newest first |
+| `GET /api/recommendations` | Use of the recommendations, people, costs, backtests and benchmarks; `null` without a report |
 | `GET /api/shows` | Per show |
 | `GET /api/health` | Rows read, lines skipped, last read, last error |
 
@@ -221,6 +247,7 @@ refetch every 60 s, and when the browser tab gets focus again.
 |---|---|---|
 | `DATA_DIR` | `/data` | subtrans' data folder |
 | `BENCH_DIR` | `/bench` | The benchmark's results; without it the Benchmarks page is empty |
+| `RECS_DIR` | `/recs` | The folder with the recommender's `report.json`; without it the Tips page is empty |
 | `MAX_EUR` | | The most a month may cost, for the budget bar and the to-do list |
 | `EUR_PER_USD` | `0.86` | Same rate as subtrans |
 | `PORT` | `8080` | |
@@ -237,6 +264,7 @@ refetch every 60 s, and when the browser tab gets focus again.
 cp .env.example .env
 # SUBTRANS_DATA=<subtrans' data folder, with costs.jsonl, state.json and settings.json>
 # BENCH_RESULTS=<bench/results in a clone of llm-subtitle-translation>
+# RECS_REPORT=<the folder with the recommender's report.json>
 # RUN_AS=<uid:gid that can read those files, e.g. the user subtrans runs as>
 # BIND=<the host address your reverse proxy connects to>, PORT=<a free port>
 # TAG=<version>, e.g. 0.1.0
@@ -253,7 +281,7 @@ docker compose up -d --build
 
 ## Development
 
-- `cargo test`: unit tests (title parsing, repair route, to-do list, budget) and API tests against `fixtures/` (a small fake dataset
+- `cargo test`: unit tests (title parsing, repair route, to-do lists, budget) and API tests against `fixtures/` (a small fake dataset
   with exact expected numbers), including half-written and replaced files
 - `cd web && npm test && npm run lint && npm run typecheck`
 - `scripts/gen-api.sh`: after an API change, regenerates `openapi.json` and `web/src/api/schema.d.ts`; CI fails when

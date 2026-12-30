@@ -1,7 +1,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 
-import type { Repair } from "../api/client";
+import type { Repair, Todo } from "../api/client";
 import { model, repair } from "../format";
 
 export type Tone = "good" | "warn" | "bad" | "neutral";
@@ -32,6 +33,25 @@ export function Kpi({ label, value, sub, tone }: { label: string; value: string;
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`badge tone-${tone}`}>{children}</span>;
+}
+
+const LEVELS = { bad: "Fix", warn: "Look at", info: "Know" } as const;
+
+export function TodoList({ items, links = true }: { items: Todo[]; links?: boolean }) {
+  if (items.length === 0) return <p>Nothing needs attention.</p>;
+  return (
+    <ul className="todo">
+      {items.map((t) => (
+        <li key={t.title}>
+          <Badge tone={t.level === "info" ? "neutral" : t.level}>{LEVELS[t.level]}</Badge>
+          <div>
+            {t.link && links ? <Link to={t.link}>{t.title}</Link> : <strong>{t.title}</strong>}
+            <p className="muted small">{t.detail}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The model that made the first translation; which step it was is in the tooltip. */

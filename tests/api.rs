@@ -17,6 +17,7 @@ fn fixtures() -> AppState {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
     let state = AppState {
         bench_dir: PathBuf::from(dir).join("bench"),
+        recs_dir: PathBuf::from(dir).join("recs"),
         max_eur: Some(5.0),
         ..AppState::new(dir, RATE).unwrap()
     };
@@ -374,4 +375,44 @@ async fn openapi_lists_every_endpoint() {
     ] {
         assert!(spec["paths"][path].is_object(), "{path} missing");
     }
+}
+
+#[tokio::test]
+async fn recommendations() {
+    let (status, r) = get(&fixtures(), "/api/recommendations").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eur(&r["eur_total"], 0.3);
+    assert_eq!((&r["tips"], &r["used"]), (&26.into(), &1.into())); // the personal rows only
+    assert_eq!((&r["chosen"], &r["seen_before"]), (&6.into(), &2.into()));
+    let rows: Vec<_> = r["rows"].as_array().unwrap().iter().map(|x| (&x["label"], &x["used_pct"])).collect();
+    assert_eq!(rows, [(&"New in the library".into(), &25.0.into()), (&"Series".into(), &3.8.into())]); // no films shown
+    assert_eq!(r["weeks"][1], serde_json::json!({"week": "2026-10-11", "new": 14, "repeated": 8}));
+    assert_eq!((&r["people"][0]["tips"], &r["people"][0]["used"]), (&16.into(), &1.into()));
+
+    let bench = &r["benchmarks"][0]["rows"];
+    assert_eq!((&bench[0]["model"], &bench[0]["hidden"]), (&"a/cheap@high".into(), &31.into()));
+    assert_eq!(bench[0]["jobs"], serde_json::json!(["titles"]));
+    assert_eq!((&bench[1]["pick"], &bench[1]["reasons"], &bench[1]["real"]), (&7.into(), &81.5.into(), &Value::Null));
+    assert_eur(&bench[1]["eur_reasons"], 0.01);
+}
+
+#[tokio::test]
+async fn recommendations_are_on_the_to_do_list() {
+    let state = fixtures();
+    let on_list = |s: &Value| s["todo"].as_array().unwrap().iter().any(|t| t["link"] == "/recommendations");
+    assert!(on_list(&get(&state, "/api/status").await.1)); // the fixture's last run is long ago
+
+    let without = AppState { recs_dir: PathBuf::from("/nowhere"), ..state };
+    assert_eq!(get(&without, "/api/recommendations").await, (StatusCode::OK, Value::Null));
+    assert!(!on_list(&get(&without, "/api/status").await.1));
+}
+
+#[tokio::test]
+async fn a_broken_report_is_reported() {
+    let dir = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/recs-broken"));
+    let state = AppState { recs_dir: dir, ..fixtures() };
+    assert_eq!(get(&state, "/api/recommendations").await.0, StatusCode::INTERNAL_SERVER_ERROR);
+    let (status, body) = get(&state, "/api/status").await;
+    assert_eq!(status, StatusCode::OK); // the rest of the list still works
+    assert_eq!(body["todo"][0]["title"], "The dashboard can't read the recommender's report");
 }

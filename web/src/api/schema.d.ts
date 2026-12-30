@@ -86,6 +86,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `null` without a report: the recommender isn't used here. */
+        get: operations["recommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shows": {
         parameters: {
             query?: never;
@@ -178,6 +195,25 @@ export interface components {
             score?: number | null;
             /** Format: int64 */
             step?: number | null;
+        };
+        /** @description The history replayed at an earlier date: which share of the top 12 was watched afterwards (0-1). */
+        Backtest: {
+            /**
+             * Format: double
+             * @description Share of the titles watched afterwards that was a candidate at all.
+             */
+            candidates?: number | null;
+            date: string;
+            /** Format: double */
+            hits12: number;
+            person: string;
+            /**
+             * Format: double
+             * @description The same for a list of popular titles.
+             */
+            popular12: number;
+            /** Format: int64 */
+            watched: number;
         };
         /** @description One model setting in a run. `null` = not measured. */
         BenchRow: {
@@ -378,6 +414,31 @@ export interface components {
              */
             weak: number;
         };
+        Person: {
+            /** Format: int64 */
+            chosen: number;
+            /** Format: int64 */
+            known_titles?: number | null;
+            last_export?: string | null;
+            last_play?: string | null;
+            name: string;
+            /**
+             * Format: int64
+             * @description "Not for me" in the last 8 weeks.
+             */
+            nope: number;
+            /** Format: int64 */
+            seen_before: number;
+            /**
+             * Format: int64
+             * @description Taps on the page in the last 8 weeks.
+             */
+            taps: number;
+            /** Format: int64 */
+            tips: number;
+            /** Format: int64 */
+            used: number;
+        };
         /** @description One issue the AI judge found in a translation. */
         Problem: {
             /** @description For example `meaning`, `untranslated`, `grammar`. */
@@ -393,6 +454,94 @@ export interface components {
              */
             count: number;
             kind: string;
+        };
+        RecBench: {
+            date: string;
+            /** Format: double */
+            eur: number;
+            /** @description Most hidden titles found first. */
+            rows: components["schemas"]["RecBenchRow"][];
+        };
+        RecBenchRow: {
+            /** Format: double */
+            eur_reasons?: number | null;
+            /** Format: double */
+            eur_titles?: number | null;
+            /**
+             * Format: int64
+             * @description Watched titles that were hidden from the model and that it named.
+             */
+            hidden?: number | null;
+            /** @description The jobs this setting has now: `titles`, `reasons`. */
+            jobs: string[];
+            /**
+             * Format: int64
+             * @description Titles watched after the cut in the history.
+             */
+            later?: number | null;
+            model: string;
+            /**
+             * Format: int64
+             * @description Hits in the top 12 it picked from the candidates.
+             */
+            pick?: number | null;
+            /**
+             * Format: int64
+             * @description Titles people requested or played later.
+             */
+            real?: number | null;
+            /**
+             * Format: double
+             * @description The judge's score for its reasons, 0-100.
+             */
+            reasons?: number | null;
+        };
+        RecCost: {
+            /** Format: int64 */
+            calls: number;
+            /** Format: double */
+            eur: number;
+            key: string;
+            model: string;
+        };
+        Recommendations: {
+            backtests: components["schemas"]["Backtest"][];
+            /** @description Newest first. */
+            benchmarks: components["schemas"]["RecBench"][];
+            /**
+             * Format: int64
+             * @description Titles people chose themselves, and how many had been on their page by then.
+             */
+            chosen: number;
+            /** @description Per month and model, oldest first. */
+            costs: components["schemas"]["RecCost"][];
+            /**
+             * Format: double
+             * @description The current month.
+             */
+            eur_month: number;
+            /** Format: double */
+            eur_total: number;
+            generated: string;
+            last_run?: string | null;
+            /** @description Job (`titles`, `reasons`) -> `model@effort`. */
+            models: {
+                [key: string]: string;
+            };
+            people: components["schemas"]["Person"][];
+            /** @description Most used first. */
+            rows: components["schemas"]["RowUse"][];
+            /** Format: int64 */
+            seen_before: number;
+            /**
+             * Format: int64
+             * @description Different personal tips since the first week, and those requested or played afterwards.
+             */
+            tips: number;
+            todo: components["schemas"]["Todo"][];
+            /** Format: int64 */
+            used: number;
+            weeks: components["schemas"]["Week"][];
         };
         /** @description One repair pass. */
         Redo: {
@@ -413,6 +562,17 @@ export interface components {
             /** Format: int64 */
             count: number;
             repair: components["schemas"]["Repair"];
+        };
+        RowUse: {
+            label: string;
+            personal: boolean;
+            row: string;
+            /** Format: int64 */
+            tips: number;
+            /** Format: int64 */
+            used: number;
+            /** Format: double */
+            used_pct?: number | null;
         };
         ScoreBucket: {
             /** Format: int64 */
@@ -633,6 +793,20 @@ export interface components {
             step: number;
             weak: boolean;
         };
+        /** @description The personal rows of everyone together. */
+        Week: {
+            /**
+             * Format: int64
+             * @description Shown to someone for the first time.
+             */
+            new: number;
+            /**
+             * Format: int64
+             * @description On the page before.
+             */
+            repeated: number;
+            week: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -746,6 +920,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRow"][];
+                };
+            };
+        };
+    };
+    recommendations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null | components["schemas"]["Recommendations"];
                 };
             };
         };

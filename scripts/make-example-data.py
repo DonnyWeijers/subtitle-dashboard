@@ -7,6 +7,7 @@ Same seed, same shape: the numbers follow what subtrans does: 100-line batches, 
 (mostly by redoing batches), an AI judge on ~20%. For the last SWITCH days files start at step 2, the better model, until
 the month has cost BEST_FIRST_EUR; before that they always started at step 1 and step 2 was another model.
 
+example/recs/ is what llm-watch-recommender's report looks like, with made-up people, models and numbers.
 example/bench/ holds the real results of the benchmark in llm-subtitle-translation; this script leaves it alone.
 
     python3 scripts/make-example-data.py [--days 75] [--out example]
@@ -44,6 +45,48 @@ NOTES = [
     ("untranslated", "A short English line was left as is."),
     ("register", "Too formal ('u') for friends talking."),
 ]
+
+
+def recommendations(now):
+    """example/recs/report.json: made-up people, 13 weekly runs, ignored tips off the page after 3 runs since week 9."""
+    rows = [("finds", "You may not know these", True, 8, 0.05), ("series", "Series", True, 12, 0.02),
+            ("films", "Films", True, 12, 0.02), ("because", "Because you watched", True, 16, 0.0),
+            ("top10", "Top 10 of the week", False, 10, 0.01), ("new", "New in the library", False, 12, 0.05),
+            ("mylist", "Their own list", False, 5, 0.2), ("continue", "Continue watching", False, 3, 0.15)]
+    people = [("Robin", 420, 20, 31, 2, (9, 4)), ("Sam", 95, 104, 12, 0, (7, 2)), ("Noor", 6, None, 0, 0, (4, 0))]
+    run = now.date() - dt.timedelta(days=(now.weekday() + 1) % 7)
+    runs = [run - dt.timedelta(weeks=12 - i) for i in range(13)]
+    weeks = []
+    for name, *_ in people:
+        for row, _, personal, size, rate in rows:
+            for i, week in enumerate(runs):
+                if row == "finds" and i < 9:
+                    continue
+                new = size if i in (0, 9 if personal else 0) else round(size * random.uniform(*((0.3, 0.45) if personal and i > 9
+                                                                                               else (0.08, 0.2))))
+                weeks.append({"person": name, "week": f"{week}", "row": row, "shown": size, "first": new,
+                              "used": sum(random.random() < rate for _ in range(new))})
+    month = [f"{now:%Y-%m}", f"{now.replace(day=1) - dt.timedelta(days=1):%Y-%m}"]
+    tests = {"example/large@low": (61, 9, 12, 14, 84, .031), "example/careful@low": (58, 8, 11, 13, 86, .034),
+             "example/quick@high": (44, 6, 9, 11, 71, .004), "example/small@medium": (37, 5, 8, 10, 76, .001)}
+    return {
+        "generated": f"{now:%Y-%m-%dT%H:%M:%S}", "last_run": f"{run}T07:22", "errors": [],
+        "models": {"titles": "example/quick@high", "reasons": "example/small@medium"},
+        "rows": [{"row": row, "label": label, "personal": personal} for row, label, personal, *_ in rows],
+        "people": [{"name": name, "known_titles": known,
+                    "last_export": None if age is None else f"{now.date() - dt.timedelta(days=age)}",
+                    "last_play": f"{now.date() - dt.timedelta(days=3)}", "taps": taps, "nope": nope,
+                    "chosen": {"total": chosen[0], "seen_before": chosen[1]}} for name, known, age, taps, nope, chosen in people],
+        "weeks": weeks,
+        "costs": [{"month": m, "model": model, "usd": usd, "calls": n} for m in reversed(month)
+                  for model, usd, n in (("example/quick", 0.14, 12), ("example/small", 0.06, 40))],
+        "backtests": [{"date": f"{week}", "person": name, "watched": 60, "hits12": round(base + random.choice((0, 0, 1)) / 24, 3),
+                       "popular12": 0.0, "candidates": 0.17} for week in runs for name, base in (("Robin", 0.29), ("Sam", 0.08))],
+        "benchmarks": [{"date": f"{runs[6]}", "usd": 3.1, "results": {
+            model: {"hidden": {"hits": hidden, "usd_per_call": usd}, "real": {"hits": real}, "time": {"hits": later},
+                    "pick": {"hits12": pick}, "reasons": {"judge": judge, "usd_per_call": round(usd / 3, 5)}}
+            for model, (hidden, real, later, pick, judge, usd) in tests.items()}}],
+    }
 
 
 def usd_step1(lines):
@@ -179,6 +222,9 @@ def main():
     with open(out / "settings.json", "w") as f:
         json.dump({"steps": {"1": STEP1, "2": STEP2}, "best_first_eur": BEST_FIRST_EUR, "limits": LIMITS, "judge": JUDGE,
                    "judge_rate": 0.2, "threshold": 72}, f, indent=1)
+    (out / "recs").mkdir(exist_ok=True)
+    with open(out / "recs/report.json", "w") as f:
+        json.dump(recommendations(now), f, indent=1)
     print(f"{out}: {len(calls)} calls, {len(state)} translations, {start:%Y-%m-%d} to {now:%Y-%m-%d}")
 
 

@@ -18,15 +18,28 @@ use crate::AppState;
 use crate::bench::{self, BenchRow, BenchRun, Difference};
 use crate::db::{IngestStatus, Settings, not_test};
 use crate::model::{Attempt, FirstTry, Problem, Redo, Repair};
+use crate::recs::{self, Recommendations};
 use crate::status::{self, Level, Status, StepNow, Todo};
 
 #[derive(OpenApi)]
 #[openapi(
     info(
         title = "subtitle-dashboard",
-        description = "Costs and quality of the subtitle translation service (subtrans). All amounts in euros."
+        description = "Costs and quality of the subtitle translation service (subtrans) and the watch recommendations. All amounts in euros."
     ),
-    paths(status, summary, costs, translations, translation, checks, models, benchmarks, shows, health),
+    paths(
+        status,
+        summary,
+        costs,
+        translations,
+        translation,
+        checks,
+        models,
+        benchmarks,
+        recommendations,
+        shows,
+        health
+    ),
     components(schemas(
         Problem,
         FirstTry,
@@ -55,6 +68,7 @@ pub fn router() -> Router<AppState> {
         .route("/checks", get(checks))
         .route("/models", get(models))
         .route("/benchmarks", get(benchmarks))
+        .route("/recommendations", get(recommendations))
         .route("/shows", get(shows))
         .route("/health", get(health))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
@@ -144,9 +158,32 @@ async fn status(State(state): State<AppState>) -> Result<Json<Status>, ApiError>
         let (settings, runs) = settings_and_runs(&state)?;
         let last_error = state.ingester.lock().unwrap_or_else(PoisonError::into_inner).status.last_error.clone();
         let conn = state.db.lock().unwrap_or_else(PoisonError::into_inner);
-        Ok(status::status(&conn, &settings, state.max_eur, &runs, last_error.as_deref())?)
+        let mut status = status::status(&conn, &settings, state.max_eur, &runs, last_error.as_deref())?;
+        drop(conn);
+        match read_recommendations(&state) {
+            Ok(recs) => status.add(recs.map(|r| r.todo).unwrap_or_default()),
+            Err(e) => status.add(vec![Todo::unreadable("The dashboard can't read the recommender's report", e)]),
+        }
+        Ok(status)
     })
     .await
+}
+
+/// `null` without a report: the recommender isn't used here.
+#[utoipa::path(get, path = "/api/recommendations", responses((status = 200, body = Option<Recommendations>)))]
+async fn recommendations(State(state): State<AppState>) -> Result<Json<Option<Recommendations>>, ApiError> {
+    blocking(move || read_recommendations(&state).map_err(ApiError::Internal)).await
+}
+
+fn read_recommendations(state: &AppState) -> Result<Option<Recommendations>, String> {
+    let rate = state.ingester.lock().unwrap_or_else(PoisonError::into_inner).eur_per_usd();
+    let today: String = state
+        .db
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .query_row("SELECT date('now', 'localtime')", [], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    recs::load(&state.recs_dir, rate, &today)
 }
 
 /// Every run, newest first.

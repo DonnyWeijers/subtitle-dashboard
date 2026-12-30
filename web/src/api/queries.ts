@@ -18,6 +18,9 @@ export const useModels = (days: number) =>
 export const useBenchmarks = () =>
   useQuery({ queryKey: ["benchmarks"], queryFn: () => unwrap(api.GET("/api/benchmarks")) });
 
+export const useRecommendations = () =>
+  useQuery({ queryKey: ["recommendations"], queryFn: () => unwrap(api.GET("/api/recommendations")), ...live });
+
 export const useSummary = (month?: string) =>
   useQuery({
     queryKey: ["summary", month],

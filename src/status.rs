@@ -60,12 +60,26 @@ pub enum Level {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Todo {
-    level: Level,
-    title: String,
+    pub level: Level,
+    pub title: String,
     /// What to do about it.
-    detail: String,
+    pub detail: String,
     /// A page of the dashboard with the matching rows.
-    link: Option<String>,
+    pub link: Option<String>,
+}
+
+impl Todo {
+    pub fn unreadable(title: &str, error: String) -> Self {
+        Self { level: Level::Bad, title: title.into(), detail: error, link: None }
+    }
+}
+
+impl Status {
+    /// More items, each after the ones of the same level that are there.
+    pub fn add(&mut self, more: Vec<Todo>) {
+        self.todo.extend(more);
+        self.todo.sort_by_key(|t| t.level);
+    }
 }
 
 /// The model of each step: from subtrans' settings, or else the last one seen at that step.

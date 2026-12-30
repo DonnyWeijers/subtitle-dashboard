@@ -1,0 +1,2691 @@
+{
+ "generated": "2026-12-30T15:57:48",
+ "last_run": "2026-12-27T07:22",
+ "errors": [],
+ "models": {
+  "titles": "example/quick@high",
+  "reasons": "example/small@medium"
+ },
+ "rows": [
+  {
+   "row": "finds",
+   "label": "You may not know these",
+   "personal": true
+  },
+  {
+   "row": "series",
+   "label": "Series",
+   "personal": true
+  },
+  {
+   "row": "films",
+   "label": "Films",
+   "personal": true
+  },
+  {
+   "row": "because",
+   "label": "Because you watched",
+   "personal": true
+  },
+  {
+   "row": "top10",
+   "label": "Top 10 of the week",
+   "personal": false
+  },
+  {
+   "row": "new",
+   "label": "New in the library",
+   "personal": false
+  },
+  {
+   "row": "mylist",
+   "label": "Their own list",
+   "personal": false
+  },
+  {
+   "row": "continue",
+   "label": "Continue watching",
+   "personal": false
+  }
+ ],
+ "people": [
+  {
+   "name": "Robin",
+   "known_titles": 420,
+   "last_export": "2026-12-10",
+   "last_play": "2026-12-27",
+   "taps": 31,
+   "nope": 2,
+   "chosen": {
+    "total": 9,
+    "seen_before": 4
+   }
+  },
+  {
+   "name": "Sam",
+   "known_titles": 95,
+   "last_export": "2026-09-17",
+   "last_play": "2026-12-27",
+   "taps": 12,
+   "nope": 0,
+   "chosen": {
+    "total": 7,
+    "seen_before": 2
+   }
+  },
+  {
+   "name": "Noor",
+   "known_titles": 6,
+   "last_export": null,
+   "last_play": "2026-12-27",
+   "taps": 0,
+   "nope": 0,
+   "chosen": {
+    "total": 4,
+    "seen_before": 0
+   }
+  }
+ ],
+ "weeks": [
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "finds",
+   "shown": 8,
+   "first": 8,
+   "used": 2
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "films",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "films",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "films",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "films",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "because",
+   "shown": 16,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "because",
+   "shown": 16,
+   "first": 7,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "because",
+   "shown": 16,
+   "first": 7,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "top10",
+   "shown": 10,
+   "first": 10,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "new",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "mylist",
+   "shown": 5,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "mylist",
+   "shown": 5,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-04",
+   "row": "continue",
+   "shown": 3,
+   "first": 3,
+   "used": 2
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-11",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-18",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-10-25",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-01",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-08",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-15",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-22",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-11-29",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-06",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-13",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-20",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Robin",
+   "week": "2026-12-27",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "finds",
+   "shown": 8,
+   "first": 8,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "finds",
+   "shown": 8,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "films",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "because",
+   "shown": 16,
+   "first": 7,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "because",
+   "shown": 16,
+   "first": 6,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "because",
+   "shown": 16,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "top10",
+   "shown": 10,
+   "first": 10,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "new",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "mylist",
+   "shown": 5,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-04",
+   "row": "continue",
+   "shown": 3,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-11",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-18",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-10-25",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-01",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-08",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-15",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-22",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-11-29",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-06",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-13",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-20",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Sam",
+   "week": "2026-12-27",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "finds",
+   "shown": 8,
+   "first": 8,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "finds",
+   "shown": 8,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "series",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "series",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "series",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "series",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "series",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "series",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "films",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "films",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "films",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "films",
+   "shown": 12,
+   "first": 12,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "films",
+   "shown": 12,
+   "first": 5,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "films",
+   "shown": 12,
+   "first": 4,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "because",
+   "shown": 16,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "because",
+   "shown": 16,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "because",
+   "shown": 16,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "because",
+   "shown": 16,
+   "first": 16,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "because",
+   "shown": 16,
+   "first": 6,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "because",
+   "shown": 16,
+   "first": 6,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "because",
+   "shown": 16,
+   "first": 7,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "top10",
+   "shown": 10,
+   "first": 10,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "top10",
+   "shown": 10,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "top10",
+   "shown": 10,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "new",
+   "shown": 12,
+   "first": 12,
+   "used": 1
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "new",
+   "shown": 12,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "new",
+   "shown": 12,
+   "first": 2,
+   "used": 1
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "mylist",
+   "shown": 5,
+   "first": 5,
+   "used": 2
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "mylist",
+   "shown": 5,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "mylist",
+   "shown": 5,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "mylist",
+   "shown": 5,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-04",
+   "row": "continue",
+   "shown": 3,
+   "first": 3,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-11",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-18",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-10-25",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-01",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-08",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-15",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-22",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 1
+  },
+  {
+   "person": "Noor",
+   "week": "2026-11-29",
+   "row": "continue",
+   "shown": 3,
+   "first": 1,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-06",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-13",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-20",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  },
+  {
+   "person": "Noor",
+   "week": "2026-12-27",
+   "row": "continue",
+   "shown": 3,
+   "first": 0,
+   "used": 0
+  }
+ ],
+ "costs": [
+  {
+   "month": "2026-11",
+   "model": "example/quick",
+   "usd": 0.14,
+   "calls": 12
+  },
+  {
+   "month": "2026-11",
+   "model": "example/small",
+   "usd": 0.06,
+   "calls": 40
+  },
+  {
+   "month": "2026-12",
+   "model": "example/quick",
+   "usd": 0.14,
+   "calls": 12
+  },
+  {
+   "month": "2026-12",
+   "model": "example/small",
+   "usd": 0.06,
+   "calls": 40
+  }
+ ],
+ "backtests": [
+  {
+   "date": "2026-10-04",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.332,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-04",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-11",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-11",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-18",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-18",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-25",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-10-25",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.122,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-01",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.332,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-01",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-08",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.332,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-08",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.122,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-15",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-15",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-22",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-22",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.122,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-29",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-11-29",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-06",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-06",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-13",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.332,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-13",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-20",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.29,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-20",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.122,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-27",
+   "person": "Robin",
+   "watched": 60,
+   "hits12": 0.332,
+   "popular12": 0.0,
+   "candidates": 0.17
+  },
+  {
+   "date": "2026-12-27",
+   "person": "Sam",
+   "watched": 60,
+   "hits12": 0.08,
+   "popular12": 0.0,
+   "candidates": 0.17
+  }
+ ],
+ "benchmarks": [
+  {
+   "date": "2026-11-15",
+   "usd": 3.1,
+   "results": {
+    "example/large@low": {
+     "hidden": {
+      "hits": 61,
+      "usd_per_call": 0.031
+     },
+     "real": {
+      "hits": 9
+     },
+     "time": {
+      "hits": 12
+     },
+     "pick": {
+      "hits12": 14
+     },
+     "reasons": {
+      "judge": 84,
+      "usd_per_call": 0.01033
+     }
+    },
+    "example/careful@low": {
+     "hidden": {
+      "hits": 58,
+      "usd_per_call": 0.034
+     },
+     "real": {
+      "hits": 8
+     },
+     "time": {
+      "hits": 11
+     },
+     "pick": {
+      "hits12": 13
+     },
+     "reasons": {
+      "judge": 86,
+      "usd_per_call": 0.01133
+     }
+    },
+    "example/quick@high": {
+     "hidden": {
+      "hits": 44,
+      "usd_per_call": 0.004
+     },
+     "real": {
+      "hits": 6
+     },
+     "time": {
+      "hits": 9
+     },
+     "pick": {
+      "hits12": 11
+     },
+     "reasons": {
+      "judge": 71,
+      "usd_per_call": 0.00133
+     }
+    },
+    "example/small@medium": {
+     "hidden": {
+      "hits": 37,
+      "usd_per_call": 0.001
+     },
+     "real": {
+      "hits": 5
+     },
+     "time": {
+      "hits": 8
+     },
+     "pick": {
+      "hits12": 10
+     },
+     "reasons": {
+      "judge": 76,
+      "usd_per_call": 0.00033
+     }
+    }
+   }
+  }
+ ]
+}

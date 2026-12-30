@@ -16,6 +16,8 @@ services:
       - ${SUBTRANS_DATA:-./example}:/data:ro
       # the benchmark's results: bench/results in a clone of llm-subtitle-translation
       - ${BENCH_RESULTS:-./example/bench}:/bench:ro
+      # the folder with the recommender's report.json
+      - ${RECS_REPORT:-./example/recs}:/recs:ro
     ports:
       - "${BIND:-127.0.0.1}:${PORT:-8795}:8080"
     read_only: true

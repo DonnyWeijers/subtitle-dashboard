@@ -4,6 +4,7 @@ import { Benchmarks } from "./pages/Benchmarks";
 import { Detail } from "./pages/Detail";
 import { Overview } from "./pages/Overview";
 import { Quality } from "./pages/Quality";
+import { Recommendations } from "./pages/Recommendations";
 import { Shows } from "./pages/Shows";
 import { Translations } from "./pages/Translations";
 import { useTheme } from "./theme";
@@ -14,6 +15,7 @@ const NAV = [
   ["/quality", "Quality"],
   ["/shows", "Shows"],
   ["/benchmarks", "Benchmarks"],
+  ["/recommendations", "Tips"],
 ] as const;
 
 export function App() {
@@ -44,6 +46,7 @@ export function App() {
           <Route path="/checks" element={<Navigate to="/quality" replace />} />
           <Route path="/shows" element={<Shows />} />
           <Route path="/benchmarks" element={<Benchmarks />} />
+          <Route path="/recommendations" element={<Recommendations />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />
         </Routes>
       </main>
